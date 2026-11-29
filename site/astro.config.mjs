@@ -57,6 +57,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Assembly', link: '/AEP/' },
 						{ slug: 'AEP/protocol' },
+						{ label: 'Every video, end to end', link: '/aep02/build-all/' },
 						{ label: 'Bill of materials', link: 'https://github.com/amy-bo/electroPioreactor/tree/main/AsepticElectroPioreactor' },
 					],
 				},
