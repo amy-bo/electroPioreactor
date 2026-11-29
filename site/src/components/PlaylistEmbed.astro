@@ -1,0 +1,44 @@
+---
+// A YouTube playlist that plays end to end (videoseries embed), click-to-load like the
+// step videos: nothing is fetched from YouTube until the reader presses play.
+// With no playlist id yet it shows a "coming soon" panel instead.
+interface Props { list: string; title: string }
+const { list, title } = Astro.props;
+const src = `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(list)}&autoplay=1&rel=0`;
+---
+{list ? (
+	<div class="playlist-embed">
+		<button type="button" data-src={src} data-title={title} aria-label={`Play: ${title}`}>
+			<span class="play" aria-hidden="true">▶</span>
+			<span>Play all the videos, end to end</span>
+		</button>
+	</div>
+) : (
+	<div class="playlist-embed playlist-soon" role="status">
+		<p><strong>Videos coming soon.</strong> The AEP0.2 build videos are being recorded. Once they are published, the whole playlist plays here, end to end.</p>
+	</div>
+)}
+<noscript>{list && <p><a href={`https://www.youtube.com/playlist?list=${encodeURIComponent(list)}`}>Open the playlist on YouTube</a></p>}</noscript>
+
+<script>
+	for (const b of document.querySelectorAll<HTMLButtonElement>('.playlist-embed button[data-src]')) {
+		b.addEventListener('click', () => {
+			const f = document.createElement('iframe');
+			f.src = b.dataset.src!;
+			f.title = b.dataset.title!;
+			f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+			f.allowFullscreen = true;
+			b.replaceWith(f);
+		});
+	}
+</script>
+
+<style>
+	.playlist-embed { aspect-ratio: 16 / 9; width: 100%; margin-block: 1rem; border-radius: 0.5rem; overflow: hidden; background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-5); }
+	.playlist-embed :global(iframe), .playlist-embed button { width: 100%; height: 100%; border: 0; display: block; }
+	.playlist-embed button { cursor: pointer; background: var(--sl-color-gray-6); color: var(--sl-color-white); font: inherit; font-size: var(--sl-text-lg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; }
+	.playlist-embed button:hover .play, .playlist-embed button:focus-visible .play { background: var(--sl-color-accent-high); }
+	.play { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--sl-color-accent); color: var(--sl-color-black); display: grid; place-items: center; font-size: 1.75rem; }
+	.playlist-soon { display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+	.playlist-soon p { margin: 0; max-width: 32rem; }
+</style>

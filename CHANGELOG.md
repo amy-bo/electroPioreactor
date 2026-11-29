@@ -2,6 +2,10 @@
 
 Done-work log for the electroPioreactor repository, newest first. Open work stays in the "Still to specify" list of the AEP0.2 [BoM](AsepticElectroPioreactor/CARMA_PumpPriming/Assembly/BoM.md) and in the `<!-- TODO -->` comments of the step files under `docs/steps/`.
 
+## 2026-11-29
+
+- [x] **docs.electroPioreactor.org/aep02/build-all/: every AEP0.2 video, end to end** — a new page (`site/src/content/docs/aep02-build-all.mdx`, linked from the AEP sidebar) plays the AEP0.2 build playlist as one YouTube `videoseries` embed, click-to-load like the step videos (`site/src/components/PlaylistEmbed.astro`, youtube-nocookie), and lists the 55 videos by chapter from the training playlist. Until the playlist is published `PLAYLIST_ID` is empty and the page says "Videos coming soon"; setting that one line switches the embed on. Target of the short link amy.bo/aep02buildall.
+
 ## 2026-11-26
 
 - [x] **The repository has a licence** — `LICENCE.md` at the root sets out the AMYBO policy adopted on the forum (<https://forum.amybo.org/t/what-license-should-work-done-by-amybo-be-placed-under/47>): CERN-OHL-S-2.0 for hardware, AGPL-3.0-or-later for software, MIT for Pioreactor plugins, CC-BY-SA-4.0 for images, renders and video, CC-BY-4.0 for text and data, and genetic material still to be decided. It gives the order of precedence for deciding which licence a file falls under (an SPDX header, then a licence file in the same directory, then the kind of work), the more-permissive terms available by royalty contract or by reporting LDC-only use, and what is excluded: third-party work in `PastResearch/`, vendored dependencies under `site/vendor/`, trademarks, and all warranty. Full texts are in `LICENCES/`. Until now the repository carried no licence at all, so everything in it was all-rights-reserved by default.
