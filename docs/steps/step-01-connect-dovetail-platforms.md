@@ -25,6 +25,12 @@ checks:
       - {label: "Away from you and to the left", correct: true}
       - {label: "Away from you and to the right", fix: "Turn that platform round so they point away and to the left. Only the SodaStream holder may point right, for a tight cylinder (item 5)."}
       - {label: "Towards you and to the left", fix: "Turn that platform round so they point away from you and to the left."}
+help:
+  - {problem: "A platform will not join its neighbour", fix: "Turn it round. On every platform except the SodaStream holder, the male dovetails point away from you and to the left."}
+  - {problem: "The SodaStream cylinder is tight in its holder", fix: "Rotate the holder so its dovetails point away and to the right. Its gap is then free to open for larger cylinders."}
+  - {problem: "The pump leads will not reach the PWM channels", fix: "Join the pump platform directly to the Pioreactor platform, with the bottle holders behind the pumps."}
+  - {problem: "The pumping platform fouls the Pi's SD card", fix: "Check its cutout clears the SD card before forcing anything down."}
+  - {problem: "Several units share one bench", fix: "Alternate media and product bottles between units, so the media bottle holders form the backbone of the raft."}
 ---
 
 On every platform except the SodaStream holder (see item 5), the male dovetails point away from you and to the left. Slide each joint together, but do not press it down yet: **Press the raft together**, next, does that once the layout is checked.

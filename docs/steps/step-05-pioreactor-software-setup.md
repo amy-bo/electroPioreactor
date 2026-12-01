@@ -35,6 +35,12 @@ checks:
       - {label: "Listed as installed", correct: true}
       - {label: "Missing: the install needed internet", fix: "Give the unit internet over a cable (see **Internet over an ethernet cable** in **Check the plugin**), then install it."}
       - {label: "Missing: the card's failed log names it", fix: "Read the log in `pioreactor/plugins/failed/` on the card's `bootfs` drive, then install it over SSH as in [the plugin README](https://github.com/amy-bo/pioreactor-electroPioreactor-plugin#over-ssh)."}
+help:
+  - {problem: "The Imager write fails", fix: "Use **Erase** in Raspberry Pi Imager to format the card as FAT32, then write the image again."}
+  - {problem: "The card was ejected after the write, so there is no `bootfs` drive", fix: "Remove the card and reinsert it, then drag the `pioreactor` folder across."}
+  - {problem: "The unit never joins the Wi-Fi: the details were mistyped", fix: "Correct them without reflashing: add a `wifi.ini` file to the card's boot drive, named exactly `wifi.ini` with no `.txt` extension. See Pioreactor's [software set-up guide](https://docs.pioreactor.com/user-guide/software-set-up)."}
+  - {problem: "The model dialog at Pioreactor's step 21 never appears", fix: "That is expected: the card bundle sets the model. Check it in **Inventory**."}
+  - {problem: "**electroPioreactor** is not under **Activities**", fix: "Put the card back in your computer: `pioreactor/plugins/failed/` on `bootfs` holds the wheel and a log of what went wrong."}
 ---
 
 The plugins go onto the card while you flash it, so the unit boots ready. Text as in [the plugin README](https://github.com/amy-bo/pioreactor-electroPioreactor-plugin#from-the-card).

@@ -38,6 +38,12 @@ checks:
       - {label: "About 12 V", correct: true}
       - {label: "About 5 V", fix: "The PWM channels are on the Pi's supply: the HAT's shunt is not on the two pins closest to the LED outputs. Take the unit apart to reach the HAT and move it (see **Raspberry Pi and HAT**), then recalibrate anything already calibrated."}
       - {label: "About 0 V", fix: "Check the 12V supply is switched on at the wall and fully pushed into the barrel jack."}
+help:
+  - {problem: "Not sure which way round a pump head goes", fix: "Seat it with the tubes facing out. The tube closer to the vial is the one that connects to the vial."}
+  - {problem: "The pump cables are in the way", fix: "Lead them out through the notches."}
+  - {problem: "A **Configuration** change did not stick", fix: "Click **Save** after editing `[PWM]`."}
+  - {problem: "The in-line parts on the media lines look like filters", fix: "They are non-return valves, not filters. The 0.2 μm vent filters go on the GL45 caps' vent ports."}
+  - {problem: "Not sure how to run a pump by hand", fix: "In the UI's **Pioreactors** tab, click **Control** and go to the **Dosing** tab."}
 ---
 
 Follow Pioreactor's [peristaltic pump setup guide](https://docs.pioreactor.com/user-guide/using-pumps), with these channels. Stop before calibrating: that is the next step, once this one's checks pass.

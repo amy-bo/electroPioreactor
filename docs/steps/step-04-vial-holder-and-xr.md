@@ -47,6 +47,12 @@ checks:
     options:
       - {label: "The 12V supply", correct: true}
       - {label: "Nothing yet", fix: "Plug in the 12V supply. The solenoid needs more power than the Pi supplies; without it, sparging fails and looks like a gas train fault."}
+help:
+  - {problem: "The XR top vial holder's O-ring will not sit snugly", fix: "Seat it in the groove without twisting it, and run a finger round inside the holder to push it into place."}
+  - {problem: "A square-nut screw meets resistance", fix: "Back it out and check its tip for plastic debris before driving it home. Stop when the head is flush: do not overtighten."}
+  - {problem: "A STEMMA-QT plug will not go into an eye-spy", fix: "Push it in straight, yellow wire down. At an angle it can bend the metal leads in the eye-spy connector."}
+  - {problem: "The flat flex cable will not stay in the orange connector", fix: "Open the connector by pulling its tabs outward, insert the cable copper side up, then push the tabs in to lock it."}
+  - {problem: "The temperature sensor's screws will not fit", fix: "They are optional, and may not fit past the STEMMA-QT cable. Leave them out."}
 ---
 
 Carry on with Pioreactor's [40 ml v1.5 hardware setup guide](https://docs.pioreactor.com/user-guide/40ml-v15-hardware-setup-intro), with these changes. The shunt must already pass its check in [Raspberry Pi and HAT](step-03-raspberry-pi-and-hat.md): item 4 here covers it.

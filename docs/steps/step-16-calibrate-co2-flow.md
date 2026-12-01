@@ -13,6 +13,10 @@ checks:
       - {label: "On target, within your tolerance", correct: true}
       - {label: "Above target, beyond your tolerance", fix: "Close the needle valve a little (clockwise), and repeat the measurement until it matches."}
       - {label: "Below target, beyond your tolerance", fix: "Open the needle valve a little (anti-clockwise), and repeat the measurement until it matches."}
+help:
+  - {problem: "Not sure which way to turn the needle valve", fix: "Clockwise closes it and lowers the flow; anti-clockwise opens it. Repeat the measurement after each adjustment."}
+  - {problem: "The regulator no longer reads 1 bar", fix: "Set it back to 1 bar as in [Set up the CO₂ flow test](step-15-set-up-co2-flow-test.md), then measure again."}
+  - {problem: "Not sure how to shut the gas off after a session", fix: "Turn the regulator anti-clockwise until its screw hangs loose, close the adapter's pin, then turn the solenoid override to 1 to vent the line and back to 0."}
 ---
 
 <!-- from video: session-21 0:45:37-0:47:14 - this calibration was described, not performed (no scales in the room) -->

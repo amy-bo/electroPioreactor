@@ -25,6 +25,12 @@ checks:
       - {label: "Seven numeric settings, the OD pauses included, plus Reset to Defaults", correct: true}
       - {label: "The same, but an OD pause change seems ignored", fix: "It is not ignored: an OD pause change takes effect on the next sparge or electrolysis phase, not the one in progress."}
       - {label: "Only electrolysis power and the sparge settings", fix: "That is a pre-v0.7 plugin. Install the current one over SSH (see **Check the plugin**), then hard-refresh the page."}
+help:
+  - {problem: "No click at a test sparge", fix: "Check the 12V supply is in the HAT's barrel jack and the shunt is on the pins closest to the LED outputs (**Raspberry Pi and HAT**). Without both, PWM 4 cannot drive the solenoid."}
+  - {problem: "A click, but no bubbling in the vial", fix: "Check the adapter pin and the regulator are open, then open the needle valve: **CO₂ gas train** left it closed."}
+  - {problem: "A changed setting seems ignored", fix: "A change applies from the next phase or sparge, not the one in progress."}
+  - {problem: "`led_channel` is not in the **Settings** panel", fix: "It is not a live setting: change it in `config.ini`, then restart the job."}
+  - {problem: "The settings need to go back to the `config.ini` values", fix: "Use the **Reset to Defaults** toggle in the job's **Settings** panel."}
 ---
 
 1. On the **Configuration** page, check `config.ini` contains the following. The installer adds `4=relay` and the `[electropioreactor.config]` section; channel 3 was set to `waste` in [Nutrient solution](step-09-set-up-nutrient-solution-flow.md). <!-- from video: session-20 0:05:46 - media pump on PWM 2, waste on 3; the text had 2=waste, 3=media -->

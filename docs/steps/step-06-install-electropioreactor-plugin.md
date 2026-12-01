@@ -22,6 +22,12 @@ checks:
     options:
       - {label: "The same date and time, to the minute", correct: true}
       - {label: "A different date, or a time minutes out", fix: "An offline unit has no time source. Set its clock from the computer with the `sudo date` command on this page."}
+help:
+  - {problem: "**electroPioreactor** is not under **Activities**", fix: "Hard-refresh the page (Ctrl/Cmd+Shift+R). Still missing: read the log in `pioreactor/plugins/failed/` on the card's `bootfs` drive, then install over SSH as in [the plugin README](https://github.com/amy-bo/pioreactor-electroPioreactor-plugin#over-ssh)."}
+  - {problem: "`<hostname>.local` will not load", fix: "While the unit runs its own access point, open http://10.42.0.1 or http://pioreactor.local instead."}
+  - {problem: "The computer offered to reformat the card", fix: "Click **Ignore**. The computer cannot read the card's Linux partition; nothing needs formatting."}
+  - {problem: "The install stopped on `[PWM] 4 = 'waste'`", fix: "That is the stock Pioreactor default. Move any real waste pump to another channel, set PWM 4 to `relay` on the UI's **Configuration** page, then install again."}
+  - {problem: "The unit's clock is wrong", fix: "An offline unit has no time source. Set its clock from the computer with the `sudo date` command in item 4."}
 ---
 
 The plugin installed itself from the card. Check it now: [Test electrolysis](step-08-test-electrolysis.md) drives the electrodes through its job, whose 10% power clamp protects them.

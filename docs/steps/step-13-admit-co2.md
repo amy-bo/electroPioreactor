@@ -43,6 +43,12 @@ checks:
       - {label: "PWM 4", correct: true}
       - {label: "PWM 3", fix: "Move it to PWM channel 4: the plugin maps that channel to the relay. PWM 3 is the product pump's."}
       - {label: "PWM 2", fix: "Move it to PWM channel 4: the plugin maps that channel to the relay. PWM 2 is the media pump's."}
+help:
+  - {problem: "The adapter leaks when the pin opens", fix: "Tighten it further with the gas cylinder wrench, keeping the cryogenic gloves on."}
+  - {problem: "The 4 mm tube will not go onto the needle valve or the barb", fix: "Dip the tube end in hot water, then push it fully on."}
+  - {problem: "Gas escapes at a threaded joint", fix: "Every threaded joint without an o-ring seat needs Loctite 577. It fixtures in 10 to 60 minutes at 22 °C and reaches full pressure rating after 24 hours."}
+  - {problem: "Not sure which way round the solenoid wires go", fix: "Red (positive) on the solenoid's left screw terminal. In the crimp housing, clip facing away from you: black (or blue) on the left, red on the right."}
+  - {problem: "The solenoid lead will not reach the PWM channels", fix: "Route it down behind the Pioreactor and through the pumps."}
 ---
 
 The gas train was built and checked in [CO₂ gas train](step-12-co2-gas-train.md), with the pin backed off.

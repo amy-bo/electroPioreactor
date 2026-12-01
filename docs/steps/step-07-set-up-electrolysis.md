@@ -40,6 +40,11 @@ checks:
       - {label: "One or both standing proud of the cap top", fix: "Push it down through the septum until it seats in its journal bore, top flush. The cap's column height sets the standard depth."}
       - {label: "One or both sitting below the cap top", fix: "Unscrew the cap, push the electrode up through the septum until its top is flush, and screw the cap back on."}
       - {label: "Uneven, as the cap will not screw fully on", fix: "Check the septum lies flat across the vial mouth so it compresses evenly."}
+help:
+  - {problem: "Not sure which electrode is which", fix: "The MMO anode is the tube; the stainless steel cathode is the rod."}
+  - {problem: "An electrode top will not sit level with the cap", fix: "Push it through the septum until its top is flush, and level it with a flat edge."}
+  - {problem: "An electrode slips once levelled", fix: "Tighten its thumb screw to hold it in place: firmly, not hard."}
+  - {problem: "The cap will not screw fully on", fix: "Check the septum lies flat across the vial mouth so it compresses evenly."}
 ---
 
 :::note[LabCrafter kits]

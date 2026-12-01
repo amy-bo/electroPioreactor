@@ -18,6 +18,12 @@ checks:
       - {label: "On the two pins closest to the LED outputs", correct: true}
       - {label: "On the two pins furthest from the LED outputs", fix: "Move it one pin along, to the two pins closest to the LED outputs, now, while the HAT is bare."}
       - {label: "Off the HAT, not on any of its pins", fix: "Find it and fit it on the two pins closest to the LED outputs, now, while the HAT is bare."}
+help:
+  - {problem: "The kit's screws are 8 mm, but Pioreactor's guide says 10 mm", fix: "Use the kit's 8 mm screws, with a hex nut on all four."}
+  - {problem: "Not sure which way round the Pi goes on the bottom faceplate", fix: "The GPIO pins go on the left, along the faceplate's indented edge."}
+  - {problem: "The HAT will not seat on the Pi's GPIO pins", fix: "Check the HAT's GPIO pins are straight and not touching one another. Push down from the corners; screwing on the standoffs compresses the HAT onto the Pi."}
+  - {problem: "Not sure which pins count as closest to the LED outputs", fix: "Compare the HAT with the photos on Pioreactor's [external power](https://docs.pioreactor.com/user-guide/external-power) page: the left image shows the shunt in the ON position."}
+  - {problem: "The vial holder is already on, covering the shunt", fix: "Take the vial holder assembly off to reach it. Moving the shunt later invalidates any stirring and pump calibration, so recalibrate afterwards."}
 ---
 
 Follow Pioreactor's [40 ml v1.5 hardware setup guide](https://docs.pioreactor.com/user-guide/40ml-v15-hardware-setup-intro), with these changes. This step stops at the bare HAT: the vial holder assembly, in the next step, covers the shunt connector.

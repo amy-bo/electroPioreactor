@@ -21,6 +21,10 @@ checks:
       - {label: "Only through the open outlet, into the measuring cylinder", correct: true}
       - {label: "Through both outlets: neither is capped", fix: "Cap one gas outlet with a luer lock cap, or the measuring cylinder catches only part of the flow."}
       - {label: "Nowhere: nothing leaves the open outlet", fix: "Check the job is sparging (or the relay is on) and the needle valve is open."}
+help:
+  - {problem: "Not sure which way to turn the regulator", fix: "Screw it in to raise the outlet pressure; turn it anti-clockwise to lower it. Set 1 bar before touching the needle valve."}
+  - {problem: "The measuring cylinder catches only part of the flow", fix: "Cap one gas outlet with a luer lock cap, so all the gas leaves through the other."}
+  - {problem: "Nothing comes out of the open outlet", fix: "Check the job is sparging (or the relay is on) and the needle valve is open."}
 ---
 
 <!-- from video: session-21 0:45:37-0:47:14 - this calibration was described, not performed (no scales in the room) -->

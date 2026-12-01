@@ -43,6 +43,12 @@ checks:
       - {label: "Each insertion depth, after setting the standard immersion", correct: true}
       - {label: "Each insertion depth, before setting the standard immersion", fix: "Adjust them to the standard immersion depth, then record the new insertion depths."}
       - {label: "Nothing yet for either electrode", fix: "Measure the immersion depths, adjust them to the standard if needed, and record each insertion depth."}
+help:
+  - {problem: "The female luer will not go onto the pump's inlet tubing", fix: "It is a tight fit on the 1 mm bore. Keep pushing it on."}
+  - {problem: "A needle flows less than the others", fix: "It still has silicone in it. Unscrew the cap and blow it clear with a syringe."}
+  - {problem: "A bent gas needle cannot be checked by eye", fix: "Push air through it with a syringe at a steady pressure and compare its flow with a straight needle's."}
+  - {problem: "The Media In needle shows corrosion", fix: "Swap it for the box's 85 mm 316 needle, kept as a spare."}
+  - {problem: "The vial will not hold 30 ml", fix: "Move the Media Out needle up or down: it sets the level. Run the pumps and re-weigh after each move."}
 ---
 
 The cap has eight ports. The electrodes already fill two, this step puts needles through four, and the septum keeps the last two closed:

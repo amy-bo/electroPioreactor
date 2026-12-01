@@ -28,6 +28,12 @@ checks:
       - {label: "About 2.8 to 3.05 V", correct: true}
       - {label: "Well under 2.8 V", fix: "Check the multimeter is on DC volts with a probe on each ring terminal, and the power setting really is 3.5%."}
       - {label: "Well over 3.05 V", fix: "Check the vial holds nutrient solution or bicarbonate of equal ionic strength, not plain water, and both electrodes reach into the liquid."}
+help:
+  - {problem: "No bubbles form at all", fix: "Check the electrodes are on LED channel D (catch upwards), the vial holds nutrient solution or bicarbonate of equal ionic strength, and the job was started from **Activities**."}
+  - {problem: "Only a few bubbles form, slowly", fix: "Raise **electrolysis power** in the job's **Settings** panel. Never set LED channel D by hand: only the job clamps power to 10%."}
+  - {problem: "The multimeter gives no sensible reading", fix: "Set it to DC volts, with a probe on each ring terminal."}
+  - {problem: "The current cannot be measured", fix: "Measuring it needs a lead broken into. If you cannot, record the voltage only."}
+  - {problem: "The unit misbehaves before electrolysis starts: fan starting and stopping, no response", fix: "Run a self test from its **Manage** screen. Power-cycle it if that hangs."}
 ---
 
 1. Record the distance from the top of the Vial Cap to the bottom of each electrode.

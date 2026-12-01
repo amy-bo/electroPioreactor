@@ -40,6 +40,12 @@ checks:
     options:
       - {label: "0 (horizontal line at 0)", correct: true}
       - {label: "1 (horizontal line at 1)", fix: "Turn it to 0. At 1 the solenoid is always open, so CO₂ would flow all the time."}
+help:
+  - {problem: "The feed tube sticks out below the anode", fix: "Trim it with sharp scissors, as close to the bottom of the anode as you can."}
+  - {problem: "The adapter does not match the cylinder's thread", fix: "Stop. Never fit a mismatched adapter to a high-pressure CO₂ joint: a partial engagement fails suddenly. [Follow the instructions included with the SodaStream adapter](https://cdn.shopify.com/s/files/1/2268/6279/files/BrewKegTap_Sodastream_Adapter_Instructions.pdf?v=1763549894)."}
+  - {problem: "No o-ring for the regulator outlet port", fix: "Kits from before 2026-09-24 lack it. Seal that joint with Loctite 577 instead."}
+  - {problem: "Not sure which thread takes the Loctite 577", fix: "The second thread, not the end one: that keeps it out of the gas path. Wipe the threads with ethanol first if you can."}
+  - {problem: "Only PTFE tape to hand", fix: "Do not use PTFE tape in the gas train: it is fiddly and leaks too often. Use Loctite 577."}
 ---
 
 This step builds the gas train with the adapter's pin backed off, so no gas goes in. **Admit CO₂**, next, opens it.

@@ -2,6 +2,7 @@
 import { defineConfig, passthroughImageService } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import docsandeye from 'starlight-docsandeye';
+import checkHelp from './integrations/check-help.mjs';
 import { globSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -50,6 +51,7 @@ export default defineConfig({
 			description: 'Assembly and training guides for the electroPioreactor, an open aseptic electro-bioreactor built on the Pioreactor.',
 			plugins: [docsandeye({ projectRoot: '..' })],
 			components: { ThemeSelect: '@docsandeye/themes/ThemeSelect.astro' },
+			head: [{ tag: 'script', attrs: { type: 'module', src: '/check-help.js' } }],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/amy-bo/electroPioreactor' }],
 			sidebar: [
 				{
@@ -68,5 +70,6 @@ export default defineConfig({
 			],
 		}),
 		reloadOnDocs,
+		checkHelp(),
 	],
 });

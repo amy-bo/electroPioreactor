@@ -32,6 +32,12 @@ checks:
       - {label: "Only the analytical balance", fix: "Pump calibration needs only 0.1 g accuracy: a jewellery scale will do."}
       - {label: "The cryogenic gloves or eye protection", fix: "Get them before **CO₂ gas train**: you need both before making the CO₂ cylinder joint."}
       - {label: "Another tool on the list", fix: "Get it before the step that lists it."}
+help:
+  - {problem: "A part on the checklist is not in the kit", fix: "Email your supplier from the **Missing something?** line under the checklist."}
+  - {problem: "The kit has no SodaStream cylinders or GL45 bottles", fix: "A LabCrafter kit lacks these, the nutrient solution and the inoculum. Buy them locally: links in item 1."}
+  - {problem: "My computer has no microSD slot", fix: "Use an SD reader with a microSD adapter. You also need Raspberry Pi Imager to flash the card."}
+  - {problem: "No analytical balance in the lab", fix: "Pump calibration needs only 0.1 g accuracy: a jewellery scale will do."}
+  - {problem: "Not sure how many spare vials and stir bars to buy", fix: "Spares are not part of the per-unit kit. Buy at least one of each for a few units, and more if vials are likely to be dropped: see **How many spares should I buy?**"}
 ---
 
 > Parts: the [components](../components/) of this guide. Archived AEP0.1.1 instructions: [AEP0.1.1_Assembly.md](../../AsepticElectroPioreactor/CARMA_PumpPriming/Assembly/AEP0.1.1_Assembly.md).
