@@ -19,7 +19,7 @@ checks:
       - {label: "On the two pins furthest from the LED outputs", fix: "Move it one pin along, to the two pins closest to the LED outputs, now, while the HAT is bare."}
       - {label: "Off the HAT, not on any of its pins", fix: "Find it and fit it on the two pins closest to the LED outputs, now, while the HAT is bare."}
 help:
-  - {problem: "The kit's screws are 8 mm, but Pioreactor's guide says 10 mm", fix: "Use the kit's 8 mm screws, with a hex nut on all four."}
+  - {problem: "The kit's screws do not match the length in Pioreactor's guide", fix: "Use the kit's 8 or 10 mm screws, with a hex nut on all four."}
   - {problem: "Not sure which way round the Pi goes on the bottom faceplate", fix: "The GPIO pins go on the left, along the faceplate's indented edge."}
   - {problem: "The HAT will not seat on the Pi's GPIO pins", fix: "Check the HAT's GPIO pins are straight and not touching one another. Push down from the corners; screwing on the standoffs compresses the HAT onto the Pi."}
   - {problem: "Not sure which pins count as closest to the LED outputs", fix: "Compare the HAT with the photos on Pioreactor's [external power](https://docs.pioreactor.com/user-guide/external-power) page: the left image shows the shunt in the ON position."}
@@ -28,7 +28,7 @@ help:
 
 Follow Pioreactor's [40 ml v1.5 hardware setup guide](https://docs.pioreactor.com/user-guide/40ml-v15-hardware-setup-intro), with these changes. This step stops at the bare HAT: the vial holder assembly, in the next step, covers the shunt connector.
 
-1. [Assemble the Raspberry Pi and the HAT](https://docs.pioreactor.com/user-guide/40ml-v15-rpi-hat-assembly) on a Raspberry Pi 5 1GB. Use the kit's 8 mm screws where the guide says 10 mm, with a hex nut on all four. <!-- from video: session-15 0:03:45 - the kit had 8 mm screws, not the 10 mm the guide names -->
+1. [Assemble the Raspberry Pi and the HAT](https://docs.pioreactor.com/user-guide/40ml-v15-rpi-hat-assembly) on a Raspberry Pi 5 1GB. Use the kit's 8 or 10 mm screws, with a hex nut on all four. <!-- from video: session-15 0:03:45 - the kit had 8 mm screws, not the 10 mm the guide names -->
 2. **Move the HAT's shunt connector to the position closest to the LED outputs, now, while the HAT is bare** ([external power](https://docs.pioreactor.com/user-guide/external-power)). <!-- from video: session-15 0:11:31 - Martin describes it as bridging "the two closest to the power supply"; Pioreactor's external-power page says "closest to the LED outputs", kept here -->
 
    :::caution[Miss this and you take the unit apart again]

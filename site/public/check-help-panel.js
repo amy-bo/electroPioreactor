@@ -5,6 +5,8 @@
 // contact (the address the guide's "contact us" links use) with the step,
 // question, setup and page filled in.
 const HELP_URL = '/check-help.json';
+/** "None of the above" and its Post box stay off until the contact form exists (Martin, 2026-12-01). */
+const ASK = false;
 let helpData;
 const loadHelp = () => (helpData ??= fetch(HELP_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
 
@@ -91,7 +93,8 @@ export function attach(li, open) {
 			: 'This guide has no contact address set.',
 	);
 	ask.append(label, text, post, note);
-	panel.append(intro, list, none, ask);
+	panel.append(intro, list);
+	if (ASK) panel.append(none, ask);
 	(li.querySelector('.docsi-check-feedback') ?? li.querySelector('.docsi-check-options')).after(panel);
 
 	let loaded = false;
@@ -111,7 +114,7 @@ export function attach(li, open) {
 			row.append(problem, document.createTextNode(': '), fix);
 			list.append(row);
 		}
-		if (issues.length === 0) {
+		if (issues.length === 0 && ASK) {
 			intro.hidden = list.hidden = none.hidden = true;
 			ask.hidden = false;
 		}
