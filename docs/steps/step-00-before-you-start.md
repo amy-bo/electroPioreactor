@@ -7,15 +7,17 @@ guide: [aep]
 tools:
   - {component: computer-with-microsd-reader, qty: 1}
   - {component: phillips-ph0-screwdriver, qty: 1}
-  - {component: gas-cylinder-wrench, qty: 1}
-  - {component: vernier-callipers, qty: 1}
+  - {component: pliers-wrench, qty: 2}
+  - {component: hex-key-5mm, qty: 1}
   - {component: analytical-balance, qty: 1}
   - {component: cryogenic-gloves, qty: 1}
   - {component: eye-face-protection, qty: 1}
   - {component: lab-coat, qty: 1}
+  - {component: vernier-callipers, qty: 1}
   - {component: needle-nose-pliers, qty: 1}
   - {component: multimeter, qty: 1}
-  - {component: banded-oil-filter-wrench, qty: 1}
+  - {component: luer-syringe, qty: 1}
+  - {component: phone-stopwatch, qty: 1}
 receipt: true
 checks_draft: true
 checks:
@@ -55,14 +57,12 @@ An AEP0.2 kit includes the XR upgrade kit and the Precision Temperature Upgrade 
 <summary>Tool notes</summary>
 
 - The computer needs a microSD reader, or an SD reader with a microSD adapter, and Raspberry Pi Imager to flash the card.
-- The gas cylinder wrench is 28 mm.
 - The analytical balance needs only 0.1 g accuracy, for pump calibration: a jewellery scale will do.
 - Cryogenic gloves must be safe to at least -80 °C.
 - Add any other PPE your supervisor, department, employer or H&S advisor requires.
 - Recommended, not required:
   - a multitool or needle-nose pliers, for assembly and tubing;
-  - a multimeter, for checking electrolysis;
-  - a banded oil filter wrench, only if the CO₂ cylinder is hard to tighten.
+  - a multimeter, for checking electrolysis.
 
 <!-- from video: session-14 0:02:14 - Martin says the callipers were "much more necessary in previous versions ... for this version you hopefully don't need those"; the tools list still has them as required -->
 
