@@ -68,13 +68,14 @@ Carry on with Pioreactor's [40 ml v1.5 hardware setup guide](https://docs.piorea
 2. Follow the [wetware assembly](https://docs.pioreactor.com/user-guide/40ml-v15-wetware-assembly), with these changes: set the vial's own cap aside and skip the stainless steel ports. Fit the X-section o-ring into the XR top vial holder and the round o-ring into the bottom vial holder.
 3. [Fit the XR upgrade kit](https://docs.pioreactor.com/user-guide/40ml-v15-to-XR-upgrade-assembly). Fix each eye-spy under an optics cover with four 8 mm screws: the one labelled 0x4B at 45°, the white-marked one at REF, the unmarked one at 90°, the last at 135°. Fit the heater PCB, thermal pad, LED and LED cap, then connect the STEMMA-QT chain, yellow wire down.
 4. [Attach the wetware to the HAT assembly](https://docs.pioreactor.com/user-guide/40ml-v15-putting-it-together). Drive four screws into the square nuts until flush, and no further. Fit the 10 mm screw under the button extension and the four 8 mm corner screws, push the flat flex cable into the orange connector, and plug the stirrer into PWM channel 1.
-5. Connect the 12V supply to the HAT's barrel jack ([external power](https://docs.pioreactor.com/user-guide/external-power)).
-
 <!-- when temp-kit=true -->
 
 **If you have the Precision Temperature Upgrade Kit**, [fit it](https://docs.pioreactor.com/user-guide/precision-temperature-upgrade-kit). Lift the cover off the SPEC position, run the STEMMA-QT wire from the sensor PCB to the nearest eye-spy, and seat the sensor in SPEC, LED pad to the right.
 
 <!-- /when -->
+
+5. Now set the finished unit down into its pocket on the Pioreactor platform. If your platform doesn't have a cutout for the microSD card you need to be careful to ensure you don't push hard with the microSD overhanging the platform.
+6. Connect the 12V supply to the HAT's barrel jack ([external power](https://docs.pioreactor.com/user-guide/external-power)).
 
 <!-- Video: vid-03b-vial-holder-and-xr plays Laura's Hardware setup video from 9:50 (start_s). -->
 
