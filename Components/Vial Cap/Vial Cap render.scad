@@ -180,7 +180,7 @@ module glass() rotate_extrude($fn=160) intersection() { vial2d(); translate([0,b
 
 // ---- electrodes -----------------------------------------------------
 module electrode(x, id=0, z0=0, h=electrode_length) translate([x,0,electrode_tip_z+z0]) difference() {   // z0/h: a section of it, from the tip
-  cylinder(d=rod_diameter, h=h, $fn=64);
+  cylinder(d=electrode_diameter, h=h, $fn=64);   // the real 6 mm OD (rod_diameter is the 6.2 mm modelled bore)
   if (id>0) translate([0,0,-1]) cylinder(d=id, h=h+2, $fn=48);
 }
 
@@ -228,7 +228,7 @@ module needle_hub(n) {
 
 // ---- knurled thumb screws -------------------------------------------
 module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer
-  shank = clamp_outer_x-(rod_offset+rod_diameter/2);
+  shank = clamp_outer_x-(rod_offset+electrode_diameter/2);
   translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+washer_t+0.1, $fn=24);   // M3 shank, tip on the rod
   translate([washer_t,0,0]) rotate([0,90,0]) {
     cylinder(d=thumb_collar_d, h=thumb_collar_h, $fn=48);
@@ -243,7 +243,29 @@ module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the w
   }
 }
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
-module screws_at() for (m=[0,1]) mirror([m,0,0]) translate([clamp_outer_x,0,bolt_axis_z]) children();
+// clamp: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
+module screws_at() for (m=[0,1]) mirror([m,0,0])
+  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : [bolt_axis_z]) translate([clamp_outer_x,0,z]) children();
+// vstay only: the terminal screw between them, with the fork terminal under its head
+module terminals_at() if (electrode_mount=="vstay") for (m=[0,1]) mirror([m,0,0]) translate([clamp_outer_x,0,vstay_term_z]) children();
+fork_t = 0.8; fork_w = 6.0;                  // M3 fork (spade) terminal: tongue thickness, width
+module pan_screw() {   // M3 x 10 pan head, axis +X, face at x=0, fork + washer under the head
+  shank = clamp_outer_x-(rod_offset+electrode_diameter/2);
+  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+fork_t+washer_t+0.1, $fn=24);
+  translate([fork_t+washer_t,0,0]) rotate([0,90,0]) hull() { cylinder(d=5.6, h=1.2, $fn=48); translate([0,0,1.2]) cylinder(d=4.6, h=0.9, $fn=48); }
+}
+module fork_terminal() rotate([0,90,0]) {   // tongue flat on the face (x = 0..fork_t), barrel + wire along -Z (turned to the rear where used)
+  linear_extrude(fork_t) difference() {
+    hull() { circle(d=fork_w, $fn=48); translate([3.5,0]) square([0.1, 4], center=true); }
+    hull() { circle(d=3.4, $fn=24); translate([-5,0]) circle(d=3.4, $fn=24); }   // slot opens UP (+Z)
+  }
+  translate([3.5,0,fork_t/2]) rotate([0,90,0]) cylinder(d=3.2, h=7, $fn=32);          // crimp barrel
+  translate([10.5,0,fork_t/2]) rotate([0,90,0]) cylinder(d=2.2, h=8, $fn=24);         // wire (stub)
+}
+module insert_body() translate([-insert_length,0,0]) rotate([0,90,0]) difference() {   // brass heat-set insert, flush with the face
+  cylinder(d=insert_hole_diameter+0.4, h=insert_length, $fn=40);
+  translate([0,0,-1]) cylinder(d=2.6, h=insert_length+2, $fn=24);
+}
 
 // ---- stir flea -------------------------------------------------------
 module flea() translate([0,0,flea_axis_z]) rotate(flea_angle) rotate([0,90,0]) union() {
@@ -410,6 +432,10 @@ want("needles",    c_steel)   for (n=needles) needle_path(n);
 want("hubs",       c_hub)     for (n=needles) needle_hub(n);
 want("screws",     c_steel)   screws_at() thumb_screw();
 want("washers",    c_steel)   screws_at() washer();
+want("screws",     c_steel)   terminals_at() pan_screw();            // vstay: terminal screws
+want("washers",    c_steel)   terminals_at() translate([fork_t,0,0]) washer();
+want("terminals",  [0.85,0.62,0.35]) terminals_at() rotate([-90,0,0]) fork_terminal();   // barrel + wire to the rear (-Y), clear of the front opening   // vstay: M3 fork terminals (tinned copper)
+want("inserts",    [0.80,0.65,0.25]) if (electrode_mount=="vstay") for (m=[0,1]) mirror([m,0,0]) for (z=vstay_screw_z) translate([clamp_outer_x,0,z]) insert_body();
 want("flea",       c_flea)    flea();
 want("thermal_pad",c_pad)     translate([0,0,base_z-thermal_pad_t]) cylinder(d=thermal_pad_d, h=thermal_pad_t, $fn=96);
 want("pcb",        c_pcb)     pcb();
