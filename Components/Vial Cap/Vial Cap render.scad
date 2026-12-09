@@ -227,8 +227,10 @@ module needle_hub(n) {
 }
 
 // ---- knurled thumb screws -------------------------------------------
+// where a locating screw's tip lands: on the electrode (clamp, vstay) or on the pressure bar (vstay2)
+screw_tip_x = (electrode_mount=="vstay2") ? bar_x + bar_diameter/2 : rod_offset + electrode_diameter/2;
 module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer
-  shank = clamp_outer_x-(rod_offset+electrode_diameter/2);
+  shank = screw_face_x - screw_tip_x;
   translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+washer_t+0.1, $fn=24);   // M3 shank, tip on the rod
   translate([washer_t,0,0]) rotate([0,90,0]) {
     cylinder(d=thumb_collar_d, h=thumb_collar_h, $fn=48);
@@ -243,9 +245,20 @@ module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the w
   }
 }
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
-// clamp: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
-module screws_at() for (m=[0,1]) mirror([m,0,0])
-  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : [bolt_axis_z]) translate([clamp_outer_x,0,z]) children();
+// clamp, vstay2: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
+// side: 0 = both, 1 = +X only, -1 = -X only (the viewer moves each side's screw out its own way)
+module screws_at(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
+  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : [bolt_axis_z]) translate([screw_face_x,0,z]) children();
+// nuts: AEP0.2 hex nut (DIN 934 M3, 5.5 AF x 2.4) in its pocket; vstay2 square nut (DIN 562) in its rear slot
+module hex_nut() rotate([0,90,0]) difference() { rotate(30) cylinder(d=5.5/cos(30), h=2.4, $fn=6); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
+module square_nut() rotate([0,90,0]) difference() { translate([-square_nut_af/2,-square_nut_af/2,0]) cube([square_nut_af, square_nut_af, square_nut_t]); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
+module nuts(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0]) {
+  if (electrode_mount=="clamp") translate([nut_pocket_x0 + (nut_thickness-2.4)/2, 0, bolt_axis_z]) hex_nut();
+  if (electrode_mount=="vstay2") translate([v2_nut_x1 - square_nut_t - 0.02, 0, bolt_axis_z]) square_nut();   // pulled against the outer wall
+}
+// vstay2 pressure bars: ISO 8734 dowel pins resting on the channel floor, against the seated electrode
+module bars(side=0) if (electrode_mount=="vstay2") for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
+  translate([rod_offset + electrode_diameter/2 + bar_diameter/2, 0, bar_floor_z]) cylinder(d=bar_diameter, h=bar_length, $fn=48);
 // vstay only: the terminal screw between them, with the fork terminal under its head
 module terminals_at() if (electrode_mount=="vstay") for (m=[0,1]) mirror([m,0,0]) translate([clamp_outer_x,0,vstay_term_z]) children();
 fork_t = 0.8; fork_w = 6.0;                  // M3 fork (spade) terminal: tongue thickness, width
@@ -432,6 +445,15 @@ want("needles",    c_steel)   for (n=needles) needle_path(n);
 want("hubs",       c_hub)     for (n=needles) needle_hub(n);
 want("screws",     c_steel)   screws_at() thumb_screw();
 want("washers",    c_steel)   screws_at() washer();
+want("screw_p",    c_steel)   screws_at(1) { thumb_screw(); washer(); }    // per side, for the viewer's exploded view
+want("screw_n",    c_steel)   screws_at(-1) { thumb_screw(); washer(); }
+want("nuts",       c_steel)   nuts();
+want("nut_p",      c_steel)   nuts(1);
+want("nut_n",      c_steel)   nuts(-1);
+want("bars",       c_steel)   bars();
+want("potting",    [0.95,0.55,0.20,0.9]) potting_volume();   // seal = "potted": the cured silicone (gallery, wells, vents)
+want("bar_p",      c_steel)   bars(1);
+want("bar_n",      c_steel)   bars(-1);
 want("screws",     c_steel)   terminals_at() pan_screw();            // vstay: terminal screws
 want("washers",    c_steel)   terminals_at() translate([fork_t,0,0]) washer();
 want("terminals",  [0.85,0.62,0.35]) terminals_at() rotate([-90,0,0]) fork_terminal();   // barrel + wire to the rear (-Y), clear of the front opening   // vstay: M3 fork terminals (tinned copper)
