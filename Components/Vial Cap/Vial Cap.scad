@@ -21,7 +21,9 @@ include <BOSL2/threading.scad>
 view       = "print";      // "exploded" | "assembled" | "section" | "print" | "none" (draw nothing - for files that include this one, e.g. Vial Cap render.scad)
 part       = "all";        // "all" | "cap" | "column" | "gasket"
 port_style = "ports";      // "ports" | "open"
-seal       = "gasket";     // "gasket" | "oring"  - oring reproduces the original O-ring grooves
+seal       = "gasket";     // "gasket" | "oring" | "potted"  - oring reproduces the original O-ring grooves;
+                           // potted (DRAFT) = gasket + a potting well round every electrode and needle above the septum,
+                           // each with its own fill port and vent, for bio-safe silicone
 electrode_mount = "vstay"; // "vstay" | "clamp" - how the column holds the electrodes:
                            //   vstay: a central spine with a 90deg V-groove each side; each electrode is pushed into its V by
                            //          TWO M3 thumb screws (brass heat-set inserts) 20 mm apart, plus a separate M3 terminal
@@ -78,6 +80,15 @@ screw_spacing        = 20;    // mm - lower to upper locating screw (Martin's sp
 top_skin             = 1.5;   // mm - material left above the upper insert hole
 spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each screw where it is proud of the face
 
+// ---- potting (seal == "potted", DRAFT) ------------------------------
+// A well round each electrode and needle, open through the cap top onto the septum, so the silicone
+// bonds to the septum and seals each feature to it. Filled from the bottom through its fill port,
+// air out of the vent at the top. Wells stop below the lower V pads, so the V-stay still locates.
+pot_electrode_gap = 0.7;    // mm - radial silicone thickness round a 6 mm electrode
+pot_needle_well   = 3.0;    // mm - needle well diameter (16 G needle 1.65 mm: ~0.7 mm of silicone)
+pot_height        = 2.0;    // mm - well height above the cap top (plus the 0.6 mm slab: 2.6 mm of silicone)
+pot_fill_d        = 1.2;    // mm - fill port and vent diameter (blunt 18 G needle / fine nozzle)
+
 // ---- fits (point 8) -------------------------------------------------
 cap_rod_clearance      = 0.15;       // friction fit in the CAP (snug - holds rod by friction)
 insert_clearance = 0.30;       // EXTRA clearance in the COLUMN for easy insertion (bolts do the holding)
@@ -106,6 +117,7 @@ rod_oring_diameter = rod_diameter - rod_port_relief/2 + rod_oring_thickness/2;
 // closed-top thickness depends on the seal: 3 PC-CF layers is plenty to hold the GASKET
 // down, but the O-RING needs a solid top to seat against, so in oring mode make the top
 // at least the cap O-ring cross-section + 2 layers (~2.5mm with defaults).
+septum_seal = (seal=="gasket" || seal=="potted");   // both seal on the full-width silicone septum
 top_thickness = (seal=="oring") ? max(cap_oring_thickness + 4*layer_height, 3*layer_height) : 3*layer_height;
 // ports
 cap_oring_diameter = 18.7706;
@@ -146,7 +158,7 @@ nut_pocket_x0 = bore_edge_x + clamp_inner_wall; nut_pocket_x1 = nut_pocket_x0 + 
 clamp_height = 8; clamp_width = 2*rod_column_radius; clamp_corner_radius = 3;
 bolt_axis_z     = top_face_z - 4;                         // bolt axis, near the top face
 gasket_z = cap_height - top_thickness - gasket_thickness;
-bore_ceiling_z = cap_height - top_thickness - (seal=="gasket" ? gasket_thickness : 0);   // bore ceiling: leave the gasket slab only for the gasket seal
+bore_ceiling_z = cap_height - top_thickness - (septum_seal ? gasket_thickness : 0);   // bore ceiling: leave the gasket slab only for the gasket seal
 
 color_cap=[0.78,0.87,0.97]; color_gasket=[0.74,0.62,0.92]; color_column=[1,0.83,0.58];
 color_steel=[0.72,0.74,0.78]; color_vessel=[0.55,0.88,0.78,0.32];
@@ -385,6 +397,24 @@ module vstay_holes() for (m=[0,1]) mirror([m,0,0]) for (z=vstay_screw_z) {
 }
 module vstay_cuts(z0) { vstay_cavities(z0); vstay_holes(); }
 
+// ---- potting wells (seal == "potted") ---------------------------------
+pot_top_z = cap_height + pot_height;
+assert(seal!="potted" || electrode_mount!="vstay" || pot_top_z < vstay_low_z - v_pad_length/2, "potting wells reach the lower V pads");
+// [centre, well radius, outward direction (deg)] for every electrode and needle port
+function pot_features() = concat(
+  [for (s=[-1,1]) [[s*rod_offset,0], electrode_diameter/2 + pot_electrode_gap, s>0 ? 0 : 180]],
+  [for (p=guide_pts()) [p, pot_needle_well/2, atan2(p[1],p[0])]]);
+// fill (low, offset one way) and vent (high, offset the other way): horizontal 45deg teardrops
+// running radially out from the well to the outside
+module pot_channel(c, a, z, off) translate([c[0],c[1],z]) rotate(a) translate([0,off,0]) teardrop45_x(pot_fill_d, 25);
+module potting_cuts() if (seal=="potted") for (f=pot_features()) {
+  c = f[0]; r = f[1]; a = f[2];
+  translate([c[0],c[1],ceiling_z-epsilon]) cylinder(r=r, h=pot_top_z-ceiling_z+epsilon, $fn=48);   // the well, open onto the septum
+  translate([c[0],c[1],pot_top_z-epsilon]) cylinder(r1=r, r2=0.01, h=r);                           // 45deg roof (= floor in print): no ledge
+  pot_channel(c, a, cap_height + pot_fill_d/2 + 0.2, -min(r-pot_fill_d/2-0.1, 1.2));              // fill: just above the cap top
+  pot_channel(c, a, pot_top_z - pot_fill_d/2 - 0.05, min(r-pot_fill_d/2-0.1, 1.2));               // vent: at the top of the well
+}
+
 // gasket retaining ridge: triangular barb (both faces <=45deg from vertical)
 module gasket_ridge() rotate_extrude($fn=140)
   polygon([[gasket_seat_diameter/2, gasket_z+0.05],
@@ -491,11 +521,11 @@ module cap() color(color_cap) difference() {
       thread_helix(d=thread_minor_diameter, pitch=pitch, turns=(bore_ceiling_z-pitch)/pitch,
                    thread_depth=thread_depth_radial, flank_angle=30, starts=thread_starts,
                    anchor=BOTTOM, lead_in=lead_in_length, internal=true);
-    if (seal=="gasket") gasket_ridge();              // lip that retains the gasket
+    if (septum_seal) gasket_ridge();              // lip that retains the gasket
     if (part=="cap") color(color_cap) guides_solid();    // cap-top guides only when viewing the cap alone
   }
   // smooth gasket seat under the closed top (gasket seal only)
-  if (seal=="gasket") translate([0,0,gasket_z]) cylinder(d=gasket_seat_diameter, h=gasket_thickness+epsilon);
+  if (septum_seal) translate([0,0,gasket_z]) cylinder(d=gasket_seat_diameter, h=gasket_thickness+epsilon);
   // cap O-ring groove in the bore wall, near the closed top (oring seal only)
   if (seal=="oring")
     translate([0,0,bore_ceiling_z]) mirror([0,0,1]) rotate_extrude($fn=100)
@@ -639,6 +669,7 @@ module holder1() {
       vstay_cuts(ceiling_z-epsilon);
     } else
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=top_face_z+5, $fn=48);
+    potting_cuts();
   }
 }
 
@@ -652,7 +683,7 @@ module holder() {
 
 module assembly() {
   translate([0,0,-explode*38]) vessel();
-  if (seal=="gasket") translate([0,0,-explode*17]) gasket();   // no gasket in oring mode
+  if (septum_seal) translate([0,0,-explode*17]) gasket();   // no gasket in oring mode
   holder();
   translate([0,0,explode*18]) rods();
 }
