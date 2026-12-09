@@ -22,8 +22,13 @@ view       = "print";      // "exploded" | "assembled" | "section" | "print" | "
 part       = "all";        // "all" | "cap" | "column" | "gasket"
 port_style = "ports";      // "ports" | "open"
 seal       = "gasket";     // "gasket" | "oring"  - oring reproduces the original O-ring grooves
-electrode_mount = "vstay"; // "vstay" | "clamp" - how the column holds the electrodes:
-                           //   vstay: a central spine with a 90deg V-groove each side; each electrode is pushed into its V by
+electrode_mount = "vstay2"; // "vstay2" | "vstay" | "clamp" - how the column holds the electrodes:
+                           //   vstay2 (PROPOSED, default): the AEP0.2 rocket shape and 37 mm column, one M3 thumb screw
+                           //          per electrode as before, but the inner half of each journal bore is a flat 90deg V
+                           //          running the full column height, and the screw presses a 3 x 20 mm stainless dowel pin
+                           //          (the pressure bar) that pushes the electrode into the V: three line contacts over
+                           //          20+ mm, so the electrode cannot tilt or splay. M3 square nut in a slot open to the REAR.
+                           //   vstay (first draft, superseded): a central spine with a 90deg V-groove each side; each electrode is pushed into its V by
                            //          TWO M3 thumb screws (brass heat-set inserts) 20 mm apart, plus a separate M3 terminal
                            //          screw for the fork terminal. Separation is set by the spine, not by the bores.
                            //   clamp: the AEP0.2 cap as printed (AEP2.0/Vessel Cap.stl): round journal bores, one M3 bolt +
@@ -77,6 +82,22 @@ thumb_head_clearance = 12;    // mm - knurled M3 thumb-screw head diameter (DIN 
 screw_spacing        = 20;    // mm - lower to upper locating screw (Martin's spec: >= 20)
 top_skin             = 1.5;   // mm - material left above the upper insert hole
 spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each screw where it is proud of the face
+
+// ---- V-stay 2 (electrode_mount == "vstay2") ---------------------------
+// Uses electrode_diameter, v_flat_clearance (the V) and column_bore (the outer half of each bore, unchanged from
+// AEP0.2: 0.33 mm clear of a seated 6 mm electrode, so only the V faces and the bar touch it).
+bar_diameter   = 3.0;    // mm - pressure bar: stainless dowel pin ISO 8734 (or ISO 2338) 3 x bar_length, A1/A4
+bar_length     = 20;     // mm - the bar spans z = 16..36: the screw (z = 33) presses it, the electrode bears on all of it
+bar_float      = 0.25;   // mm - channel radius beyond the bar: it floats to sit flat on the electrode (6.0 +/- 0.2 mm)
+bar_rest_gap   = 0.1;    // mm - bar to a seated electrode with the screw backed off: the electrode slides in freely
+bar_top_gap    = 1.0;    // mm - bar top below the top face
+lobe_wall      = 1.2;    // mm - column wall round the bar channel where it passes the neck
+square_nut_af  = 5.5;    // mm - M3 square nut DIN 562 (thin): 5.5 across flats...
+square_nut_t   = 1.8;    //      ...1.8 thick
+nut_slot_clearance = 0.2;   // mm - slot = nut + this, each way
+nut_inner_wall = 0.6;    // mm - bar channel to nut slot (carries nothing: the nut is pulled OUTWARD when the screw bites)
+nut_outer_wall = 2.2;    // mm - nut slot to the side face (carries the clamp load, as AEP0.2's 2.2 mm)
+wire_slot_width = 1.8;   // mm - AEP0.2 wire slot, top face down to the screw: the wire is pinched by the screw tip on the bar
 
 // ---- fits (point 8) -------------------------------------------------
 cap_rod_clearance      = 0.15;       // friction fit in the CAP (snug - holds rod by friction)
@@ -138,7 +159,7 @@ clamp_inner_wall  = 1.8; clamp_outer_wall = 2.2;          // robust PC-CF walls
 
 // clamp: sets the insertion depth (electrode tops flush with the top face). vstay: the column is as tall as
 // the two locating screws need; the electrodes slide, so the depth is set when they are tightened.
-column_height  = (electrode_mount=="vstay") ? vstay_top_z - cap_height : rod_length - insertion_depth - cap_height;
+column_height  = (electrode_mount=="vstay") ? vstay_top_z - cap_height : rod_length - insertion_depth - cap_height;   // vstay2: as clamp (37 mm)
 top_face_z  = cap_height + column_height;                     // rod flush face
 bore_edge_x     = rod_offset + column_bore/2;               // bore outer edge
 nut_pocket_x0 = bore_edge_x + clamp_inner_wall; nut_pocket_x1 = nut_pocket_x0 + nut_thickness; clamp_outer_x = nut_pocket_x1 + clamp_outer_wall;
@@ -147,6 +168,18 @@ clamp_height = 8; clamp_width = 2*rod_column_radius; clamp_corner_radius = 3;
 bolt_axis_z     = top_face_z - 4;                         // bolt axis, near the top face
 gasket_z = cap_height - top_thickness - gasket_thickness;
 bore_ceiling_z = cap_height - top_thickness - (seal=="gasket" ? gasket_thickness : 0);   // bore ceiling: leave the gasket slab only for the gasket seal
+
+// V-stay 2 derived
+bar_x          = rod_offset + electrode_diameter/2 + bar_diameter/2 + bar_rest_gap;   // bar axis (9.4)
+bar_channel_r  = bar_diameter/2 + bar_float;                                          // 1.75
+bar_floor_z    = top_face_z - bar_top_gap - bar_length;                               // 16
+v2_nut_x0      = bar_x + bar_channel_r + nut_inner_wall;                              // 11.75
+v2_nut_x1      = v2_nut_x0 + square_nut_t + nut_slot_clearance;                       // 13.75
+v2_face_x      = v2_nut_x1 + nut_outer_wall;                                          // 15.95 (AEP0.2: 14.925)
+v2_nut_w       = square_nut_af + nut_slot_clearance;                                  // 5.7
+v2_lobe_r      = bar_channel_r + lobe_wall;                                           // 2.95
+// the face the screw heads sit on, per mount
+screw_face_x   = (electrode_mount=="vstay2") ? v2_face_x : clamp_outer_x;
 
 color_cap=[0.78,0.87,0.97]; color_gasket=[0.74,0.62,0.92]; color_column=[1,0.83,0.58];
 color_steel=[0.72,0.74,0.78]; color_vessel=[0.55,0.88,0.78,0.32];
@@ -385,6 +418,37 @@ module vstay_holes() for (m=[0,1]) mirror([m,0,0]) for (z=vstay_screw_z) {
 }
 module vstay_cuts(z0) { vstay_cavities(z0); vstay_holes(); }
 
+// ---- V-stay 2 electrode mount ------------------------------------------
+// Section (XY) of each electrode cavity: AEP0.2's journal bore (column_bore) on the outer side, a flat 90deg V
+// (spine2d, relief 0) on the inner side running the full height, and the pressure-bar channel beside the bore on
+// the screw side. The bar channel and the bore overlap in a 2.0 mm waist, narrower than the bar: the bar cannot
+// fall into the bore when the electrode is out, and the electrode bears on it through the waist.
+assert(electrode_mount!="vstay2" || v_flat_x > v_apex_x, "spine flat must sit inside the V apex");
+v2_cavity_z0 = ceiling_z - epsilon;   // V from the septum up (the potted seal raises it above its dam)
+module cavity2d_v2() difference() {
+  for (s=[-1,1]) union() {
+    translate([s*rod_offset,0]) circle(d=column_bore, $fn=96);
+    translate([s>0 ? v_flat_x-0.5 : -rod_offset, -column_bore/2]) square([rod_offset-v_flat_x+0.5, column_bore]);
+  }
+  spine2d(0);
+}
+module bar_channels2d() for (s=[-1,1]) translate([s*bar_x,0]) circle(r=bar_channel_r, $fn=48);
+module vstay2_cuts(z0) {
+  translate([0,0,z0]) linear_extrude(top_face_z - z0 + 1) cavity2d_v2();                // flat V faces, one prism: no steps
+  translate([0,0,bar_floor_z]) linear_extrude(top_face_z - bar_floor_z + 1) bar_channels2d();   // bar drops in from the top
+  for (m=[0,1]) mirror([m,0,0]) {
+    // screw: teardrop from the side face in to the bar (apex toward -Z = up in print)
+    translate([bar_x, 0, bolt_axis_z]) teardrop45_x(m3bolt_clearance, v2_face_x - bar_x + 1);
+    // square nut slot: horizontal, open to the REAR face (-Y), closed 0.15 past the nut's front flat
+    translate([v2_nut_x0, -rod_column_radius - 1, bolt_axis_z - v2_nut_w/2])
+      cube([v2_nut_x1 - v2_nut_x0, rod_column_radius + 1 + v2_nut_w/2, v2_nut_w]);
+    // wire slot: top face down to the screw (AEP0.2 wiring: bare or ferruled wire under the screw tip)
+    translate([bar_x + bar_diameter/2 - 0.3, -wire_slot_width/2, bolt_axis_z]) cube([v2_nut_x0 - (bar_x + bar_diameter/2 - 0.3) + 0.01, wire_slot_width, top_face_z - bolt_axis_z + 1]);
+  }
+}
+// band (top-stop rounded rectangle), as AEP0.2 but out to v2_face_x
+module clampband2d_v2() offset(r=clamp_corner_radius) square([2*v2_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
+
 // gasket retaining ridge: triangular barb (both faces <=45deg from vertical)
 module gasket_ridge() rotate_extrude($fn=140)
   polygon([[gasket_seat_diameter/2, gasket_z+0.05],
@@ -529,7 +593,7 @@ module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
   for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=rod_diameter-0.4, h=gasket_thickness+2*epsilon);
 }
 
-module column() if (electrode_mount=="vstay") column_vstay(); else column_clamp();
+module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else column_clamp();
 // V-stay column: the top-stop rounded rectangle runs the FULL column height (vertical walls only),
 // giving a flat face each side for the three screws and a stiff spine between the electrodes
 module column_vstay() color(color_column) difference() {
@@ -539,6 +603,15 @@ module column_vstay() color(color_column) difference() {
     if (pieces==2) for (s=[-1,1]) translate([0,s*peg_offset,cap_height]) rotate([180,0,0]) cylinder(d=peg_diameter, h=peg_height);
   }
   vstay_cuts(cap_height-epsilon);
+}
+// V-stay 2 column: AEP0.2's neck (racetrack, now rounded out over the bar channels) and 8 mm top band
+module column_vstay2() color(color_column) difference() {
+  union() {
+    translate([0,0,cap_height]) linear_extrude(column_height) rt_outline2d();
+    translate([0,0,top_face_z-clamp_height]) linear_extrude(clamp_height) clampband2d_v2();
+    if (pieces==2) for (s=[-1,1]) translate([0,s*peg_offset,cap_height]) rotate([180,0,0]) cylinder(d=peg_diameter, h=peg_height);
+  }
+  vstay2_cuts(cap_height-epsilon);
 }
 module column_clamp() color(color_column) difference() {
   union() {
@@ -575,7 +648,10 @@ module rods() color(color_steel) for(s=[-1,1]) translate([s*rod_offset,0,top_fac
 // than 45deg everywhere (i.e. the connection starts lower down the print).
 funnel_height = 14;                                        // > cap_outer_diameter/2 - rod_column_radius (8.7) => steeper than 45deg
 join_z   = cap_height + funnel_height;
-module rt_outline2d() hull() for(s=[-1,1]) translate([s*rod_offset,0]) circle(r=rod_column_radius, $fn=48);
+module rt_outline2d() hull() {
+  for(s=[-1,1]) translate([s*rod_offset,0]) circle(r=rod_column_radius, $fn=48);
+  if (electrode_mount=="vstay2") for(s=[-1,1]) translate([s*bar_x,0]) circle(r=v2_lobe_r, $fn=48);   // round the bar channels
+}
 
 // the cap's port openings (matches cap()'s port_style) - used to bore straight up
 module ports2d() {
@@ -637,6 +713,9 @@ module holder1() {
     if (electrode_mount=="vstay") {
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=cap_height+2*epsilon, $fn=48);
       vstay_cuts(ceiling_z-epsilon);
+    } else if (electrode_mount=="vstay2") {
+      for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=cap_height+2*epsilon, $fn=48);
+      vstay2_cuts(v2_cavity_z0);
     } else
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=top_face_z+5, $fn=48);
   }
