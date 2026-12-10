@@ -8,6 +8,7 @@ The full AEP0.2 bill of materials is in the assembly guide at <https://docs.elec
 
 1. 1x [Vial Cap and electrode holder](Vial%20Cap): one printed PC-CF piece sealing on a 2 mm silicone septum, printed from [`AEP2.0/Vessel Cap.stl`](Vial%20Cap/AEP2.0) ([component](../docs/components/vial-cap.yaml))
 1. 2x [Dovetail GL45 bottle holders](GL45BottleHolder) ([component](../docs/components/gl45-bottle-holder.yaml))
+1. 1x [Pioreactor dovetail platform v2](PioreactorDovetailPlatform): the raft piece the Raspberry Pi and HAT stand on, with the original's outline and dovetails, an open deck that fits the Pi 3B, 4B and 5, a cable-tie loop for the Ethernet jack and a microSD finger well ([component](../docs/components/pumping-dovetail-platform.yaml))
 
 ### Pioreactor
 

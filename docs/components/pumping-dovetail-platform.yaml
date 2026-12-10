@@ -1,19 +1,20 @@
 id: pumping-dovetail-platform
 name: "Pumping dovetail platform"
 kind: printed
-design_version: 1.0.3
-master_format: none
-source_files: []
-parameters: {material: "PLA or PETG", layer_mm: 0.2, infill_pct: 20, sd_card_cutout: true}
-derived_files: []
+design_version: 2.0.0
+master_format: scad
+source_files: ["Components/PioreactorDovetailPlatform/PioreactorDovetailPlatform.scad"]
+parameters: {part: "platform", support: "faceplate", tie_w: 2.5, tie_t: 1.1, layer_h: 0.2}
+derived_files: ["Components/PioreactorDovetailPlatform/PioreactorDovetailPlatform.stl", "Components/PioreactorDovetailPlatform/PioreactorDovetailPlatform_coupon.stl"]
 supplier: {name: "LabCrafter", url: "https://labcrafter.co.uk/products/pumping-dovetail-platform?variant=53116651340099"}
 changelog:
   - {version: 1.0.0, date: 2026-09-04, note: "Imported from BoM.md item 1.8 (Generic on print settings, critical on geometry; AEP0.2). Purchased Pioreactor part (Components/README.md links the pioreactor.com product page); no master in this repository."}
   - {version: 1.0.1, date: 2026-09-08, note: "Gerrit's BoM answers of 2026-09-04 (commit 05ef02f): print it from Printables model 679663 (Pioreactor platform with dovetails, B models) rather than buying the pioreactor.com part; PLA or PETG, 0.2 mm layer, ~20% infill. No master in this repository."}
   - {version: 1.0.2, date: 2026-09-29, note: "Two per unit, one per pump; the Pioreactor piece is now its own component, pioreactor-dovetail-platform (Martin, 2026-09-29)."}
   - {version: 1.0.3, date: 2026-10-07, note: "The whole platform again, as pioreactor.com sells it (Pumping dovetail platform): one Pioreactor dovetail platform (pioreactor-dovetail-platform) and two pump dovetail holders (pump-dovetail-holder), counted as one row. Name and count only; the printed pieces are unchanged (Gerrit 2026-10-07)."}
+  - {version: 2.0.0, date: 2026-12-10, note: "The Pioreactor piece is redesigned in this repository as parametric OpenSCAD (Components/PioreactorDovetailPlatform), because a Pi 5 under the HAT rose out of the Printables 679663 pocket, levered up by its cables. Outline and dovetails are reproduced from that STL (within 0.03 mm), so it joins the existing raft; the walled pocket is replaced by a flat deck that locates the M2.5 screw heads, so every port and HAT connector is clear and the Pi 3B, 3B+, 4B and 5 all fit with no compromise. Adds a cable-tie loop for each Ethernet jack position (slots beside the jack's overhang past the board end, joined by a channel recessed into the underside, so the platform still lies flat), a rail under the port overhang, a microSD finger well and a test coupon. Print settings unchanged: PLA or PETG, 0.2 mm layers, about 20% infill, no supports. The two pump dovetail holders are unchanged and still printed from Printables 679663. Not yet printed."}
 receipt:
   per: unit
   qty: 1
   from: [labcrafter, diy]
-  note: "3D printed (Printables model 679663): one Pioreactor dovetail platform and two pump dovetail holders, one per pump."
+  note: "3D printed: one Pioreactor dovetail platform (Components/PioreactorDovetailPlatform, from design 2.0.0) and two pump dovetail holders (Printables model 679663), one per pump."
