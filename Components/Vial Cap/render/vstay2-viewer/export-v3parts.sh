@@ -11,7 +11,7 @@ for s in p n; do
 done
 ex old_cap -D component=\"cap\" -D electrode_mount=\"clamp\" &
 wait
-for c in screw nut flatw springw spade sbarrel; do for s in p n; do
+for c in screw nut flatw flatw2 springw spade sbarrel; do for s in p n; do
   ex v3_${c}_$s -D component=\"${c}_$s\" &
   ex pot_${c}_$s -D component=\"${c}_$s\" -D seal=\"potted\" &
 done; wait; done

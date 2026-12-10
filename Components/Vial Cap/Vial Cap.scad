@@ -514,6 +514,37 @@ assert(seal!="potted" || electrode_mount!="vstay" || pot_top_z < vstay_low_z - v
 assert(seal!="potted" || electrode_mount!="vstay2" || pot_dam_top_z < bar_floor_z, "potting dam reaches the bar channel");
 assert(seal!="potted" || pot_gallery_z + pot_gallery_d/2 < pot_top_z, "gallery taller than the wells");
 v2_cavity_z0 = (seal=="potted") ? pot_dam_top_z - epsilon : ceiling_z - epsilon;   // V from the septum up (potted: from above its dam)
+// Witness vents. The gallery clips each electrode well's OUTER edge, so an electrode well fills last on its spine side; the
+// gallery dead-ends in each front needle well, so it fills last on the side away from the gallery (toward the front centre).
+// Each vent: [owner well index, [segments [a,b] in XY]], the last segment ending at the window's edge (nominal), then cut
+// pot_vent_into_window further so it opens cleanly; segments run along X or Y or straight, all horizontal teardrops.
+// Electrode vent: in along Y = 0 from the spine side to x = +-pot_vent_x, then forward (+Y) to the window's rear edge.
+// Front-well vent: forward (+Y) from the well's inner top, into the window's side lobe.
+pot_vent_x        = 0.85;   // mm - electrode vents' X: min_wall from each other and from the front needle wells
+pot_vent_fx       = 2.65;   // mm - front-well vents' X: inside the well, min_wall clear of the electrode vents
+pot_vent_window_y = 5.5;    // mm - the window's rear edge at the vent height, behind the electrode vents (from a section)
+pot_vent_lobe_y   = 7.6;    // mm - where the front-well vents enter the window's side lobes (from a section)
+pot_vent_into_window = 0.5; // mm - each vent runs this far past the window edge, then stops (no breakout through the funnel)
+pot_wells = concat([for (s=[1,-1]) [[s*rod_offset, 0], pot_electrode_r]],
+                   [for (p=guide_pts()) [p, pot_needle_well/2]]);              // 0,1: electrodes (+x, -x); 2..: needle wells
+pot_vents = concat(
+  [for (k=[0,1]) let(s = k==0 ? 1 : -1) [k, [[[s*(rod_offset - pot_electrode_r + pot_vent_d/2), 0], [s*pot_vent_x, 0]],
+                                             [[s*pot_vent_x, 0], [s*pot_vent_x, pot_vent_window_y]]]]],
+  [for (i=[0:len(guide_pts())-1]) let(p=guide_pts()[i]) if (p[1] > 0)
+     [2+i, [[[sign(p[0])*pot_vent_fx, p[1]], [sign(p[0])*pot_vent_fx, pot_vent_lobe_y]]]]]);
+// 2D distances: point to segment, segment to segment (segments that cross are 0)
+function pseg(p, a, b) = let(ab=b-a, t=max(0, min(1, ((p-a)*ab)/max(1e-9, ab*ab)))) norm(p - (a + t*ab));
+function crs(o, a, b) = (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+function sseg(a, b, c, d) = (crs(a,b,c)*crs(a,b,d) < 0 && crs(c,d,a)*crs(c,d,b) < 0) ? 0
+  : min(pseg(a,c,d), pseg(b,c,d), pseg(c,a,b), pseg(d,a,b));
+// clearance of each vent to every well but its own, and to every other vent (solid wall between them)
+pot_vent_well_gap = min([for (v=pot_vents, g=v[1], w=[0:len(pot_wells)-1]) if (w != v[0])
+  pseg(pot_wells[w][0], g[0], g[1]) - pot_wells[w][1] - pot_vent_d/2]);
+pot_vent_vent_gap = min([for (i=[0:len(pot_vents)-1], j=[0:len(pot_vents)-1]) if (i < j) for (g=pot_vents[i][1], h=pot_vents[j][1])
+  sseg(g[0], g[1], h[0], h[1]) - pot_vent_d]);
+assert(seal!="potted" || pot_vent_well_gap >= min_wall, str("a witness vent passes ", pot_vent_well_gap, " mm from another well (min_wall ", min_wall, ")"));
+assert(seal!="potted" || pot_vent_vent_gap >= min_wall, str("two witness vents are ", pot_vent_vent_gap, " mm apart (min_wall ", min_wall, ")"));
+if (seal=="potted") echo(str("potting vents: ", len(pot_vents), " vents; min wall to another well ", pot_vent_well_gap, ", between vents ", pot_vent_vent_gap));
 // needle port angles on the ring (deg), and the gallery's two branches from the rear (270) to the front ports
 pot_port_angles = [for (p=guide_pts()) atan2(p[1],p[0])];
 module pot_needle_wells2d() for (p=guide_pts()) difference() {
@@ -540,13 +571,10 @@ module potting_cuts() if (seal=="potted") {
     teardrop45_x(pot_inlet_d, cap_outer_diameter/2 + flange_push);
     translate([cap_outer_diameter/2 - port_ring_radius - 1.0, 0, 0]) rotate([0,90,0]) cylinder(d1=pot_inlet_d, d2=pot_inlet_d+2*3, h=3, $fn=32);
   }
-  // witness vents, each at its well's LAST-to-fill point, all venting into the front septum window (open air, in view
-  // while potting): the gallery clips each electrode well's outer edge, so its last-to-fill point is the spine side;
-  // the gallery dead-ends in each front needle well, so its last-to-fill point is the side opposite the gallery's entry
-  // (the gallery arrives along the port ring; the far side faces the front centre)
-  for (s=[-1,1]) pot_run([s*(rod_offset - pot_electrode_r + pot_vent_d/2), 0], pot_vent_z, 90, pot_vent_d, cap_outer_diameter);
-  for (s=[-1,1]) let(c = [s*port_ring_radius*cos(60), port_ring_radius*sin(60)], a = s>0 ? 150 : 30)
-    pot_run(c, pot_vent_z, a, pot_vent_d, cap_outer_diameter);
+  // witness vents (pot_vents): four separate channels, each from its well's last-to-fill point to its own mouth in the
+  // front septum window (open air, in view while potting), each kept min_wall from every other cavity (asserted below)
+  for (v=pot_vents) for (g=v[1]) let(a=g[0], b=g[1], d=b-a)
+    pot_run(a, pot_vent_z, atan2(d[1], d[0]), pot_vent_d, norm(d) + (g==v[1][len(v[1])-1] ? pot_vent_into_window : pot_vent_d/2));
 }
 // the silicone, for renders: the potting cavities less the electrodes and needles in them
 module potting_volume() if (seal=="potted") difference() {
