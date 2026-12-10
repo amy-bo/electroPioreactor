@@ -229,10 +229,13 @@ module needle_hub(n) {
 // ---- knurled thumb screws -------------------------------------------
 // where a locating screw's tip lands: on the electrode (clamp, vstay) or on the pressure bar (vstay2)
 screw_tip_x = (electrode_mount=="vstay2") ? bar_x + bar_diameter/2 : rod_offset + electrode_diameter/2;
-module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer
+// vstay3: flat washer on the band, spring washer, insulated M3 spade (fork) terminal, then the head (M3 x 10 thumb screw)
+spring_t = 0.8; spade_t = 0.8; spade_w = 6.0; spade_slot = 3.2;   // M3 spring washer (DIN 127, drawn flat); M3 spade tongue
+under_head = washer_t + ((electrode_mount=="vstay3") ? spring_t + spade_t : 0);
+module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer (vstay3: on the ring terminal)
   shank = screw_face_x - screw_tip_x;
-  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+washer_t+0.1, $fn=24);   // M3 shank, tip on the rod
-  translate([washer_t,0,0]) rotate([0,90,0]) {
+  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+under_head+0.1, $fn=24);   // M3 shank, flat tip on the rod
+  translate([under_head,0,0]) rotate([0,90,0]) {
     cylinder(d=thumb_collar_d, h=thumb_collar_h, $fn=48);
     translate([0,0,thumb_collar_h]) difference() {
       hull() {
@@ -244,17 +247,30 @@ module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the w
     }
   }
 }
+module spring_washer() translate([washer_t,0,0]) rotate([0,90,0]) difference() { cylinder(d=5.9, h=spring_t, $fn=48); translate([0,0,-1]) cylinder(d=3.1, h=3, $fn=24); }
+// insulated M3 spade (fork) terminal: tongue flat under the head, slot open DOWNWARD (-Z) so it drops onto the shank from
+// above and gravity holds it there before the screw is tightened (and lifts off with the screw only loosened); red
+// vinyl-insulated barrel and the wire UP (+Z). In rotate([0,90,0]) local +x is world -Z. Tongue and barrel export separately.
+module spade_tongue() translate([washer_t+spring_t,0,0]) rotate([0,90,0]) linear_extrude(spade_t) difference() {
+  union() { circle(d=spade_w, $fn=48); translate([-spade_w/2-4,-spade_w/2]) square([spade_w/2+4, spade_w]); translate([-spade_w/2-6,-1.6]) square([2.1,3.2]); }
+  hull() { circle(d=spade_slot, $fn=32); translate([10,0]) circle(d=spade_slot, $fn=32); }
+}
+module spade_barrel() translate([washer_t+spring_t,0,0]) rotate([0,90,0]) {
+  translate([-spade_w/2-5.5,0,spade_t/2]) rotate([0,-90,0]) hull() { cylinder(d=3.6, h=0.5, $fn=40); translate([0,0,1.5]) cylinder(d=4.6, h=8.5, $fn=40); }   // red insulation
+  translate([-spade_w/2-15.5,0,spade_t/2]) rotate([0,-90,0]) cylinder(d=2.4, h=8, $fn=24);    // wire (stub)
+}
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
 // clamp, vstay2: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
 // side: 0 = both, 1 = +X only, -1 = -X only (the viewer moves each side's screw out its own way)
 module screws_at(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
-  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : [bolt_axis_z]) translate([screw_face_x,0,z]) children();
+  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : (electrode_mount=="vstay3") ? [v3_screw_z] : [bolt_axis_z]) translate([screw_face_x,0,z]) children();
 // nuts: AEP0.2 hex nut (DIN 934 M3, 5.5 AF x 2.4) in its pocket; vstay2 square nut (DIN 562) in its rear slot
 module hex_nut() rotate([0,90,0]) difference() { rotate(30) cylinder(d=5.5/cos(30), h=2.4, $fn=6); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
 module square_nut() rotate([0,90,0]) difference() { translate([-square_nut_af/2,-square_nut_af/2,0]) cube([square_nut_af, square_nut_af, square_nut_t]); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
 module nuts(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0]) {
   if (electrode_mount=="clamp") translate([nut_pocket_x0 + (nut_thickness-2.4)/2, 0, bolt_axis_z]) hex_nut();
   if (electrode_mount=="vstay2") translate([v2_nut_x1 - square_nut_t - 0.02, 0, bolt_axis_z]) square_nut();   // pulled against the outer wall
+  if (electrode_mount=="vstay3") translate([v3_nut_x1 - square_nut_t - 0.02, 0, v3_screw_z]) square_nut();
 }
 // vstay2 pressure bars: ISO 8734 dowel pins resting on the channel floor, against the seated electrode
 module bars(side=0) if (electrode_mount=="vstay2") for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
@@ -445,8 +461,17 @@ want("needles",    c_steel)   for (n=needles) needle_path(n);
 want("hubs",       c_hub)     for (n=needles) needle_hub(n);
 want("screws",     c_steel)   screws_at() thumb_screw();
 want("washers",    c_steel)   screws_at() washer();
-want("screw_p",    c_steel)   screws_at(1) { thumb_screw(); washer(); }    // per side, for the viewer's exploded view
-want("screw_n",    c_steel)   screws_at(-1) { thumb_screw(); washer(); }
+want("screw_p",    c_steel)   screws_at(1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }    // per side, for the viewer's exploded view
+want("screw_n",    c_steel)   screws_at(-1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }
+// vstay3: the stack under each head as separate parts, so the viewer can explode it
+want("flatw_p",    c_steel)   if (electrode_mount=="vstay3") screws_at(1) washer();
+want("flatw_n",    c_steel)   if (electrode_mount=="vstay3") screws_at(-1) washer();
+want("springw_p",  c_steel)   if (electrode_mount=="vstay3") screws_at(1) spring_washer();
+want("springw_n",  c_steel)   if (electrode_mount=="vstay3") screws_at(-1) spring_washer();
+want("spade_p",    [0.85,0.62,0.35]) if (electrode_mount=="vstay3") screws_at(1) spade_tongue();
+want("spade_n",    [0.85,0.62,0.35]) if (electrode_mount=="vstay3") screws_at(-1) spade_tongue();
+want("sbarrel_p",  [0.85,0.12,0.12]) if (electrode_mount=="vstay3") screws_at(1) spade_barrel();
+want("sbarrel_n",  [0.85,0.12,0.12]) if (electrode_mount=="vstay3") screws_at(-1) spade_barrel();
 want("nuts",       c_steel)   nuts();
 want("nut_p",      c_steel)   nuts(1);
 want("nut_n",      c_steel)   nuts(-1);
