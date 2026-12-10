@@ -857,8 +857,8 @@ module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
 }
 
 module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else if (electrode_mount=="vstay3") column_vstay3(); else column_clamp();
-// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8 mm band at mid-column (AEP0.2's width), and a 45deg
-// shoulder above the band so that, printed top face down, every layer sits on the one before
+// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8.6 mm band at mid-column (0.8 wider than AEP0.2's), a 45deg
+// shoulder above the band so that, printed top face down, every layer sits on the one before, and the lead guides
 module column_vstay3() color(color_column) difference() {
   union() {
     translate([0,0,cap_height]) racetrack(column_height, rod_column_radius);
