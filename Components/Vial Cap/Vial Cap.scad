@@ -28,11 +28,12 @@ electrode_mount = "vstay3"; // "vstay3" | "vstay2" | "vstay" | "clamp" - how the
                            //          electrode's run, and the V faces stepped back 0.3 mm between them (4 line contacts). One
                            //          flat-tipped M3 thumb screw per electrode presses the electrode itself, at mid-height between
                            //          the pads (the 5th contact; its force splits evenly between the pads). So the 8 mm screw band
-                           //          moves down to mid-column (a pad has to sit above the screw), 0.8 mm narrower each side than
-                           //          AEP0.2's (the square nut is 0.8 thinner than AEP0.2's hex pocket), with a 45deg shoulder above
-                           //          it so it prints top-down without supports. M3 square nut in a slot open to the REAR, 3 mm wall behind it. Wiring as AEP0.2:
-                           //          ring terminal under the thumb-screw head (flat washer against the band, spring washer, ring
-                           //          terminal, head); no wire slot.
+                           //          moves down to mid-column (a pad has to sit above the screw), AEP0.2's width, with a 45deg
+                           //          shoulder above it so it prints top-down without supports. M3 square nut in a slot open to the
+                           //          REAR: 3 mm of wall outside it (takes the load), 1.8 mm inside. Wire: an insulated M3 spade
+                           //          (fork) terminal under the thumb-screw head, so the wire comes off without removing the screw.
+                           //          Stack, outside in: head, spade tongue, spring washer, flat washer, band wall, square nut,
+                           //          inner wall, electrode (flat tip). No wire slot.
                            //   vstay2 (superseded 10 Dec): the AEP0.2 rocket shape and 37 mm column, one M3 thumb screw
                            //          per electrode as before, but the inner half of each journal bore is a flat 90deg V
                            //          running the full column height, and the screw presses a 3 x 20 mm stainless dowel pin
@@ -112,8 +113,11 @@ wire_slot_width = 1.8;   // mm - vstay2 only: a wire slot from the top face down
 
 // ---- V-stay 3: five contacts (electrode_mount == "vstay3") -------------
 // Uses electrode_diameter, v_flat_clearance, v_pad_length (8) and v_face_relief (0.3) from V-stay, the square nut from V-stay 2.
-v3_nut_outer_wall = 3.0;  // mm - wall behind the square nut (the clamp load bears on it; 2.2 in V-stay 2 and AEP0.2)
-v3_band_narrower  = 0.8;  // mm - band face this much inside AEP0.2's each side: the 1.8 mm square nut needs 0.8 less than AEP0.2's 2.8 mm hex pocket
+v3_nut_outer_wall = 3.0;  // mm - wall between the square nut and the band face (the clamp load bears on it; 2.2 in V-stay 2 and AEP0.2)
+// Screw: DIN 464 M3 x 10 knurled thumb screw, flat tip (as AEP0.2). Band face to electrode 7.125 mm, so at tip contact 2.875 mm
+// of thread is left under the head for the stack: flat washer 0.5 + spring washer 0.8 (flat; about 1.6 free) + spade tongue
+// 0.8 = 2.1 flat, 2.9 free. The nut (9.925..11.925) is fully engaged: the tip is 2.1 mm past it, on the electrode.
+// (A narrower band fails both standard lengths: M3 x 8 bottoms the head before the tip reaches the electrode, M3 x 10 leaves the spade loose.)
 // PRINT AND TEST NOTES (vstay3): screw the first print's thumb screws to failure with a torque screwdriver, once dry and once
 // after one autoclave cycle, and record the torque. Back the thumb screws off to light finger contact before every autoclave
 // cycle and re-tighten when cool: 121 C is above printable PC's heat-deflection temperature, so the nut wall creeps under load.
@@ -474,10 +478,11 @@ v3_pad_lo     = [v2_cavity_z0, v2_cavity_z0 + v_pad_length];          // bottom 
 v3_pad_hi     = [top_face_z - v_pad_length, top_face_z];               // top pad (to the top face)
 v3_screw_z    = (v3_pad_lo[0] + v3_pad_lo[1] + v3_pad_hi[0] + v3_pad_hi[1]) / 4;   // mid-height between the pad centres
 v3_band_z0    = v3_screw_z - clamp_height/2;                           // 8 mm band centred on the screw
-v3_face_x     = clamp_outer_x - v3_band_narrower;                      // 14.125: AEP0.2's band (14.925) less 0.8 each side
-v3_nut_x1     = v3_face_x - v3_nut_outer_wall;                         // 11.125
-v3_nut_x0     = v3_nut_x1 - square_nut_t - nut_slot_clearance;         // 9.125
-v3_inner_wall = v3_nut_x0 - bore_edge_x;                               // 1.0 (carries no load: the nut is pulled outward)
+v3_face_x     = clamp_outer_x;                                         // 14.925: AEP0.2's band width, so the M3 x 10 thumb screw
+                                                                       // reaches the electrode with the head on its stack (see below)
+v3_nut_x1     = v3_face_x - v3_nut_outer_wall;                         // 11.925
+v3_nut_x0     = v3_nut_x1 - square_nut_t - nut_slot_clearance;         // 9.925
+v3_inner_wall = v3_nut_x0 - bore_edge_x;                               // 1.8, as AEP0.2 (carries no load: the nut is pulled outward)
 v3_shoulder_z = v3_band_z0 + clamp_height + (v3_face_x - (rod_offset + rod_column_radius));   // 45deg back to the neck
 // the face the screw heads sit on, per mount (here, after every mount's numbers)
 screw_face_x   = (electrode_mount=="vstay2") ? v2_face_x : (electrode_mount=="vstay3") ? v3_face_x : clamp_outer_x;
@@ -663,7 +668,7 @@ module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
 }
 
 module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else if (electrode_mount=="vstay3") column_vstay3(); else column_clamp();
-// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8 mm band at mid-column (0.8 narrower each side), and a 45deg
+// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8 mm band at mid-column (AEP0.2's width), and a 45deg
 // shoulder above the band so that, printed top face down, every layer sits on the one before
 module column_vstay3() color(color_column) difference() {
   union() {
