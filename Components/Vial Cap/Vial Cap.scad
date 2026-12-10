@@ -109,15 +109,26 @@ nut_slot_clearance = 0.2;   // mm - slot = nut + this, each way
 nut_inner_wall = 0.6;    // mm - bar channel to nut slot (carries nothing: the nut is pulled OUTWARD when the screw bites)
 nut_outer_wall = 2.2;    // mm - nut slot to the side face (carries the clamp load, as AEP0.2's 2.2 mm)
 wire_slot_width = 1.8;   // mm - vstay2 only: a wire slot from the top face down to the screw (the wire under the screw tip).
-                         //      AEP0.2 itself clamps a ring terminal under the thumb-screw head (BoM 3.5, step 07); vstay3 does too.
+                         //      AEP0.2 itself clamps a ring terminal under the thumb-screw head (BoM 3.5, step 07); vstay3 uses an insulated spade.
 
 // ---- V-stay 3: five contacts (electrode_mount == "vstay3") -------------
 // Uses electrode_diameter, v_flat_clearance, v_pad_length (8) and v_face_relief (0.3) from V-stay, the square nut from V-stay 2.
 v3_nut_outer_wall = 3.0;  // mm - wall between the square nut and the band face (the clamp load bears on it; 2.2 in V-stay 2 and AEP0.2)
-// Screw: DIN 464 M3 x 10 knurled thumb screw, flat tip (as AEP0.2). Band face to electrode 7.125 mm, so at tip contact 2.875 mm
-// of thread is left under the head for the stack: flat washer 0.5 + spring washer 0.8 (flat; about 1.6 free) + spade tongue
-// 0.8 = 2.1 flat, 2.9 free. The nut (9.925..11.925) is fully engaged: the tip is 2.1 mm past it, on the electrode.
-// (A narrower band fails both standard lengths: M3 x 8 bottoms the head before the tip reaches the electrode, M3 x 10 leaves the spade loose.)
+// Screw and stack: DIN 464 M3 x 10 knurled thumb screw, flat tip. With the tip on the electrode, the gap left under the head is
+// v3_gap(d) = 10 - (band face - electrode surface) = d/2 - 0.125: 2.775 / 2.875 / 2.975 mm for a 5.8 / 6.0 / 6.2 mm electrode.
+// The stack under the head (outside in: spade tongue, spring washer, TWO flat washers) is 2.6 mm with the spring washer flat and
+// about 3.4 mm free, so across the whole 5.8-6.2 mm range the tip reaches the electrode with the spring washer part-compressed
+// (0.43-0.63 of its 0.8 mm travel): the electrode is pressed AND the spade is clamped. With one flat washer (2.1 flat, 2.9 free)
+// the spade is loose above about 6.05 mm, and at any size once the spring washer has taken a set. The nut (9.925..11.925) is
+// fully engaged: the tip is 2.1 mm past it. (A narrower band fails both standard lengths: M3 x 8 bottoms the head before the
+// tip reaches the electrode, M3 x 10 leaves the spade loose.)
+v3_screw_len   = 10;      // mm - DIN 464 M3 x 10, length under the head
+v3_flat_t      = 0.5;     // mm - M3 flat washer (DIN 125/ISO 7089 M3: 0.5)
+v3_n_flat      = 2;       // flat washers per screw
+v3_spring_t    = 0.8;     // mm - M3 spring washer (DIN 127 B M3: 0.8 section)
+v3_spring_free = 1.6;     // mm - its free height (about 2 x the section)
+v3_spade_t     = 0.8;     // mm - M3 insulated spade tongue
+v3_electrode_range = [5.8, 6.2];   // mm - electrode OD range the stack must cover
 // PRINT AND TEST NOTES (vstay3): screw the first print's thumb screws to failure with a torque screwdriver, once dry and once
 // after one autoclave cycle, and record the torque. Back the thumb screws off to light finger contact before every autoclave
 // cycle and re-tighten when cool: 121 C is above printable PC's heat-deflection temperature, so the nut wall creeps under load.
@@ -493,6 +504,13 @@ assert(electrode_mount!="vstay3" || v3_nut_outer_wall >= min_wall, "wall behind 
 assert(electrode_mount!="vstay3" || v3_shoulder_z <= top_face_z, "the band shoulder runs past the top face");
 assert(electrode_mount!="vstay3" || abs(v3_screw_z - (v3_band_z0 + clamp_height/2)) < 1e-6, "screw not centred in its band");
 assert(electrode_mount!="vstay3" || rod_column_radius - column_bore/2 >= min_wall, "neck wall round the bore under min_wall");
+// the screw stack: tip on the electrode with the spring washer between flat and free, over the whole electrode range
+v3_stack_flat = v3_n_flat*v3_flat_t + v3_spring_t + v3_spade_t;          // 2.6
+v3_stack_free = v3_stack_flat - v3_spring_t + v3_spring_free;             // 3.4
+function v3_gap(d) = v3_screw_len - (v3_face_x - (rod_offset + d/2));    // under-head gap with the tip on the electrode
+assert(electrode_mount!="vstay3" || v3_gap(v3_electrode_range[0]) >= v3_stack_flat, "smallest electrode: the head bottoms on the stack before the tip reaches the electrode");
+assert(electrode_mount!="vstay3" || v3_gap(v3_electrode_range[1]) <= v3_stack_free, "largest electrode: the tip reaches it before the head clamps the spade");
+assert(electrode_mount!="vstay3" || rod_offset + v3_electrode_range[0]/2 < v3_nut_x0, "screw tip does not pass the nut");
 module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 if (electrode_mount=="vstay3") echo(str("vstay3: pads z ", v3_pad_lo, " and ", v3_pad_hi, ", screw z ", v3_screw_z, ", band z ", v3_band_z0, "..", v3_band_z0+clamp_height,
   ", shoulder to z ", v3_shoulder_z, ", face x ", v3_face_x, ", nut slot x ", v3_nut_x0, "..", v3_nut_x1, ", inner wall ", v3_inner_wall, ", nut wall ", v3_nut_outer_wall));
