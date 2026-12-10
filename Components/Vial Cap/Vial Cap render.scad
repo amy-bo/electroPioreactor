@@ -229,12 +229,12 @@ module needle_hub(n) {
 // ---- knurled thumb screws -------------------------------------------
 // where a locating screw's tip lands: on the electrode (clamp, vstay) or on the pressure bar (vstay2)
 screw_tip_x = (electrode_mount=="vstay2") ? bar_x + bar_diameter/2 : rod_offset + electrode_diameter/2;
-// vstay3: two flat washers on the band, spring washer, insulated M3 spade (fork) terminal, then the head (M3 x 10 thumb screw).
-// Drawn as fitted on the nominal electrode: the real 10 mm screw with its tip on the electrode, the head v3_gap() off the band,
-// and the spring washer part-compressed to fill what the flat washers and the spade leave.
+// vstay3: one flat washer pressed into its pocket in the band (0.2 proud), spring washer, insulated M3 spade (fork) terminal,
+// then the head (M3 x 10 thumb screw). Drawn as fitted on the nominal electrode: the real 10 mm screw with its tip on the
+// electrode, the head v3_gap() off the band, and the spring washer part-compressed to fill what the washer and the spade leave.
 spade_w = 6.0; spade_slot = 3.2;
 v3_g = v3_gap(electrode_diameter);                                       // 2.875 on a 6.0 mm electrode
-spring_h = v3_g - v3_n_flat*v3_flat_t - v3_spade_t;                      // the spring washer's height as fitted (0.8 flat .. 1.6 free)
+spring_h = v3_g - v3_proud - v3_spade_t;                                 // the spring washer's height as fitted (0.8 flat .. 1.6 free)
 assert(electrode_mount!="vstay3" || (spring_h >= v3_spring_t && spring_h <= v3_spring_free), "render: the stack does not fit the gap");
 under_head = (electrode_mount=="vstay3") ? v3_g : washer_t;
 module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer (vstay3: on the spade; shank exactly 10 mm)
@@ -252,19 +252,19 @@ module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the w
     }
   }
 }
-module spring_washer() translate([v3_n_flat*v3_flat_t,0,0]) rotate([0,90,0]) for (k=[0:23]) let(a0=k*14.5, z0=k*(spring_h-v3_spring_t)/23)   // split helical washer, part-compressed
+module spring_washer() translate([v3_proud,0,0]) rotate([0,90,0]) for (k=[0:23]) let(a0=k*14.5, z0=k*(spring_h-v3_spring_t)/23)   // split helical washer, part-compressed
   translate([0,0,z0]) rotate(a0) rotate_extrude(angle=15, $fn=96) translate([3.1/2,0]) square([(5.9-3.1)/2, v3_spring_t]);
 module flat_washer2() translate([v3_flat_t,0,0]) washer();   // the second flat washer
 // insulated M3 spade (fork) terminal: tongue flat under the head, slot open DOWNWARD (-Z) so it drops onto the shank from
 // above and gravity holds it there before the screw is tightened (and lifts off with the screw only loosened); red
 // vinyl-insulated barrel and the wire UP (+Z). In rotate([0,90,0]) local +x is world -Z. Tongue and barrel export separately.
-module spade_tongue() translate([v3_n_flat*v3_flat_t+spring_h,0,0]) rotate([0,90,0]) linear_extrude(v3_spade_t) difference() {
+module spade_tongue() translate([v3_proud+spring_h,0,0]) rotate([0,90,0]) linear_extrude(v3_spade_t) difference() {
   union() { circle(d=spade_w, $fn=48); translate([-spade_w/2-4,-spade_w/2]) square([spade_w/2+4, spade_w]); translate([-spade_w/2-6,-1.6]) square([2.1,3.2]); }
   hull() { circle(d=spade_slot, $fn=32); translate([10,0]) circle(d=spade_slot, $fn=32); }
 }
-module spade_barrel() translate([v3_n_flat*v3_flat_t+spring_h,0,0]) rotate([0,90,0]) {
-  translate([-spade_w/2-5.5,0,v3_spade_t/2]) rotate([0,-90,0]) hull() { cylinder(d=3.6, h=0.5, $fn=40); translate([0,0,1.5]) cylinder(d=4.6, h=8.5, $fn=40); }   // red insulation
-  translate([-spade_w/2-15.5,0,v3_spade_t/2]) rotate([0,-90,0]) cylinder(d=2.4, h=8, $fn=24);    // wire (stub)
+module spade_barrel() translate([v3_proud+spring_h+v3_spade_t/2+v3_barrel_off,0,0]) rotate([0,90,0]) {   // barrel axis beside the tongue, as on a real crimp
+  translate([-v3_hole_to_barrel,0,0]) rotate([0,-90,0]) hull() { cylinder(d=3.6, h=0.5, $fn=40); translate([0,0,1.5]) cylinder(d=4.6, h=8.5, $fn=40); }   // red insulation
+  translate([-v3_hole_to_barrel-10,0,0]) rotate([0,-90,0]) cylinder(d=2.4, h=14, $fn=24);    // wire (stub)
 }
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
 // clamp, vstay2: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
@@ -471,10 +471,10 @@ want("washers",    c_steel)   screws_at() washer();
 want("screw_p",    c_steel)   screws_at(1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }    // per side, for the viewer's exploded view
 want("screw_n",    c_steel)   screws_at(-1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }
 // vstay3: the stack under each head as separate parts, so the viewer can explode it
-want("flatw_p",    c_steel)   if (electrode_mount=="vstay3") screws_at(1) washer();          // flat washer on the band
-want("flatw_n",    c_steel)   if (electrode_mount=="vstay3") screws_at(-1) washer();
-want("flatw2_p",   c_steel)   if (electrode_mount=="vstay3") screws_at(1) flat_washer2();    // the second flat washer
-want("flatw2_n",   c_steel)   if (electrode_mount=="vstay3") screws_at(-1) flat_washer2();
+want("flatw_p",    c_steel)   if (electrode_mount=="vstay3") screws_at(1) translate([-v3_pocket_depth,0,0]) washer();          // flat washer on the band
+want("flatw_n",    c_steel)   if (electrode_mount=="vstay3") screws_at(-1) translate([-v3_pocket_depth,0,0]) washer();
+want("flatw2_p",   c_steel)   if (electrode_mount=="vstay3" && v3_n_flat>1) screws_at(1) flat_washer2();    // the second flat washer
+want("flatw2_n",   c_steel)   if (electrode_mount=="vstay3" && v3_n_flat>1) screws_at(-1) flat_washer2();
 want("springw_p",  c_steel)   if (electrode_mount=="vstay3") screws_at(1) spring_washer();
 want("springw_n",  c_steel)   if (electrode_mount=="vstay3") screws_at(-1) spring_washer();
 want("spade_p",    [0.85,0.62,0.35]) if (electrode_mount=="vstay3") screws_at(1) spade_tongue();
