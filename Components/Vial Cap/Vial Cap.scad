@@ -22,8 +22,18 @@ view       = "print";      // "exploded" | "assembled" | "section" | "print" | "
 part       = "all";        // "all" | "cap" | "column" | "gasket"
 port_style = "ports";      // "ports" | "open"
 seal       = "gasket";     // "gasket" | "oring"  - oring reproduces the original O-ring grooves
-electrode_mount = "vstay2"; // "vstay2" | "vstay" | "clamp" - how the column holds the electrodes:
-                           //   vstay2 (PROPOSED, default): the AEP0.2 rocket shape and 37 mm column, one M3 thumb screw
+electrode_mount = "vstay3"; // "vstay3" | "vstay2" | "vstay" | "clamp" - how the column holds the electrodes:
+                           //   vstay3 (CURRENT DESIGN, default; 10 Dec 2026): five contacts per electrode, no pin. The inner half of
+                           //          each bore is a flat 90deg V with two 8 mm V pads, one at the bottom and one at the top of the
+                           //          electrode's run, and the V faces stepped back 0.3 mm between them (4 line contacts). One
+                           //          flat-tipped M3 thumb screw per electrode presses the electrode itself, at mid-height between
+                           //          the pads (the 5th contact; its force splits evenly between the pads). So the 8 mm screw band
+                           //          moves down to mid-column (a pad has to sit above the screw), 0.8 mm narrower each side than
+                           //          AEP0.2's (the square nut is 0.8 thinner than AEP0.2's hex pocket), with a 45deg shoulder above
+                           //          it so it prints top-down without supports. M3 square nut in a slot open to the REAR, 3 mm wall behind it. Wiring as AEP0.2:
+                           //          ring terminal under the thumb-screw head (flat washer against the band, spring washer, ring
+                           //          terminal, head); no wire slot.
+                           //   vstay2 (superseded 10 Dec): the AEP0.2 rocket shape and 37 mm column, one M3 thumb screw
                            //          per electrode as before, but the inner half of each journal bore is a flat 90deg V
                            //          running the full column height, and the screw presses a 3 x 20 mm stainless dowel pin
                            //          (the pressure bar) that pushes the electrode into the V: three line contacts over
@@ -97,7 +107,16 @@ square_nut_t   = 1.8;    //      ...1.8 thick
 nut_slot_clearance = 0.2;   // mm - slot = nut + this, each way
 nut_inner_wall = 0.6;    // mm - bar channel to nut slot (carries nothing: the nut is pulled OUTWARD when the screw bites)
 nut_outer_wall = 2.2;    // mm - nut slot to the side face (carries the clamp load, as AEP0.2's 2.2 mm)
-wire_slot_width = 1.8;   // mm - AEP0.2 wire slot, top face down to the screw: the wire is pinched by the screw tip on the bar
+wire_slot_width = 1.8;   // mm - vstay2 only: a wire slot from the top face down to the screw (the wire under the screw tip).
+                         //      AEP0.2 itself clamps a ring terminal under the thumb-screw head (BoM 3.5, step 07); vstay3 does too.
+
+// ---- V-stay 3: five contacts (electrode_mount == "vstay3") -------------
+// Uses electrode_diameter, v_flat_clearance, v_pad_length (8) and v_face_relief (0.3) from V-stay, the square nut from V-stay 2.
+v3_nut_outer_wall = 3.0;  // mm - wall behind the square nut (the clamp load bears on it; 2.2 in V-stay 2 and AEP0.2)
+v3_band_narrower  = 0.8;  // mm - band face this much inside AEP0.2's each side: the 1.8 mm square nut needs 0.8 less than AEP0.2's 2.8 mm hex pocket
+// PRINT AND TEST NOTES (vstay3): screw the first print's thumb screws to failure with a torque screwdriver, once dry and once
+// after one autoclave cycle, and record the torque. Back the thumb screws off to light finger contact before every autoclave
+// cycle and re-tighten when cool: 121 C is above printable PC's heat-deflection temperature, so the nut wall creeps under load.
 
 // ---- fits (point 8) -------------------------------------------------
 cap_rod_clearance      = 0.15;       // friction fit in the CAP (snug - holds rod by friction)
@@ -178,8 +197,6 @@ v2_nut_x1      = v2_nut_x0 + square_nut_t + nut_slot_clearance;                 
 v2_face_x      = v2_nut_x1 + nut_outer_wall;                                          // 15.95 (AEP0.2: 14.925)
 v2_nut_w       = square_nut_af + nut_slot_clearance;                                  // 5.7
 v2_lobe_r      = bar_channel_r + lobe_wall;                                           // 2.95
-// the face the screw heads sit on, per mount
-screw_face_x   = (electrode_mount=="vstay2") ? v2_face_x : clamp_outer_x;
 
 color_cap=[0.78,0.87,0.97]; color_gasket=[0.74,0.62,0.92]; color_column=[1,0.83,0.58];
 color_steel=[0.72,0.74,0.78]; color_vessel=[0.55,0.88,0.78,0.32];
@@ -449,6 +466,58 @@ module vstay2_cuts(z0) {
 // band (top-stop rounded rectangle), as AEP0.2 but out to v2_face_x
 module clampband2d_v2() offset(r=clamp_corner_radius) square([2*v2_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 
+// ---- V-stay 3 electrode mount (five contacts) ----------------------------
+// Section (XY) of each cavity: AEP0.2's journal bore (column_bore) on the outer side, a flat 90deg V (spine2d) on the
+// inner side. V pads (relief 0) at the bottom and top of the electrode's run; between them the V faces stand back by
+// v_face_relief. The screw (clearance hole straight into the bore) is at the mid-height between the two pad centres.
+v3_pad_lo     = [v2_cavity_z0, v2_cavity_z0 + v_pad_length];          // bottom pad (from the septum up)
+v3_pad_hi     = [top_face_z - v_pad_length, top_face_z];               // top pad (to the top face)
+v3_screw_z    = (v3_pad_lo[0] + v3_pad_lo[1] + v3_pad_hi[0] + v3_pad_hi[1]) / 4;   // mid-height between the pad centres
+v3_band_z0    = v3_screw_z - clamp_height/2;                           // 8 mm band centred on the screw
+v3_face_x     = clamp_outer_x - v3_band_narrower;                      // 14.125: AEP0.2's band (14.925) less 0.8 each side
+v3_nut_x1     = v3_face_x - v3_nut_outer_wall;                         // 11.125
+v3_nut_x0     = v3_nut_x1 - square_nut_t - nut_slot_clearance;         // 9.125
+v3_inner_wall = v3_nut_x0 - bore_edge_x;                               // 1.0 (carries no load: the nut is pulled outward)
+v3_shoulder_z = v3_band_z0 + clamp_height + (v3_face_x - (rod_offset + rod_column_radius));   // 45deg back to the neck
+// the face the screw heads sit on, per mount (here, after every mount's numbers)
+screw_face_x   = (electrode_mount=="vstay2") ? v2_face_x : (electrode_mount=="vstay3") ? v3_face_x : clamp_outer_x;
+assert(electrode_mount!="vstay3" || v_flat_x > v_apex_x, "spine flat must sit inside the V apex");
+assert(electrode_mount!="vstay3" || v3_pad_hi[0] > v3_pad_lo[1] + v_face_relief + 2, "the two V pads overlap: the column is too short");
+assert(electrode_mount!="vstay3" || v3_inner_wall >= min_wall, "nut slot too close to the bore");
+assert(electrode_mount!="vstay3" || v3_nut_outer_wall >= min_wall, "wall behind the nut too thin");
+assert(electrode_mount!="vstay3" || v3_shoulder_z <= top_face_z, "the band shoulder runs past the top face");
+assert(electrode_mount!="vstay3" || abs(v3_screw_z - (v3_band_z0 + clamp_height/2)) < 1e-6, "screw not centred in its band");
+assert(electrode_mount!="vstay3" || rod_column_radius - column_bore/2 >= min_wall, "neck wall round the bore under min_wall");
+module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
+if (electrode_mount=="vstay3") echo(str("vstay3: pads z ", v3_pad_lo, " and ", v3_pad_hi, ", screw z ", v3_screw_z, ", band z ", v3_band_z0, "..", v3_band_z0+clamp_height,
+  ", shoulder to z ", v3_shoulder_z, ", face x ", v3_face_x, ", nut slot x ", v3_nut_x0, "..", v3_nut_x1, ", inner wall ", v3_inner_wall, ", nut wall ", v3_nut_outer_wall));
+module cavity2d_v3(relief=0) difference() {
+  for (s=[-1,1]) union() {
+    translate([s*rod_offset,0]) circle(d=column_bore, $fn=96);
+    translate([s>0 ? v_flat_x-0.5 : -rod_offset, -column_bore/2]) square([rod_offset-v_flat_x+0.5, column_bore]);
+  }
+  spine2d(relief);
+}
+module vstay3_cavities(z0) {
+  zt = top_face_z + 1; zr = v3_pad_lo[1];
+  // pad -> relief going UP the column is an overhang when printed top-down: step it at 45deg (0.1 mm steps)
+  n = ceil(v_face_relief/0.1); dz = v_face_relief/n;
+  segs = concat([[min(z0, v3_pad_lo[0]), zr, 0]],
+          [for (k=[1:n-1]) [zr+(k-1)*dz, zr+k*dz, k*dz]],
+          [[zr+(n-1)*dz, v3_pad_hi[0], v_face_relief], [v3_pad_hi[0], zt, 0]]);
+  for (g=segs) if (g[1] > g[0]) translate([0,0,g[0]-0.01]) linear_extrude(g[1]-g[0]+0.02) cavity2d_v3(g[2]);
+}
+module vstay3_cuts(z0) {
+  vstay3_cavities(z0);
+  for (m=[0,1]) mirror([m,0,0]) {
+    // screw: teardrop from the side face straight into the bore (apex toward -Z = up in print)
+    translate([rod_offset, 0, v3_screw_z]) teardrop45_x(m3bolt_clearance, v3_face_x - rod_offset + 1);
+    // square nut slot: horizontal, open through the REAR (out through the funnel), closed 0.15 past the nut's front flat
+    translate([v3_nut_x0, -cap_outer_diameter, v3_screw_z - v2_nut_w/2])
+      cube([v3_nut_x1 - v3_nut_x0, cap_outer_diameter + v2_nut_w/2, v2_nut_w]);
+  }
+}
+
 // gasket retaining ridge: triangular barb (both faces <=45deg from vertical)
 module gasket_ridge() rotate_extrude($fn=140)
   polygon([[gasket_seat_diameter/2, gasket_z+0.05],
@@ -593,7 +662,21 @@ module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
   for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=rod_diameter-0.4, h=gasket_thickness+2*epsilon);
 }
 
-module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else column_clamp();
+module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else if (electrode_mount=="vstay3") column_vstay3(); else column_clamp();
+// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8 mm band at mid-column (0.8 narrower each side), and a 45deg
+// shoulder above the band so that, printed top face down, every layer sits on the one before
+module column_vstay3() color(color_column) difference() {
+  union() {
+    translate([0,0,cap_height]) racetrack(column_height, rod_column_radius);
+    translate([0,0,v3_band_z0]) linear_extrude(clamp_height) clampband2d_v3();
+    hull() {
+      translate([0,0,v3_band_z0+clamp_height-0.01]) linear_extrude(0.01) clampband2d_v3();
+      translate([0,0,v3_shoulder_z]) linear_extrude(0.01) rt_outline2d();
+    }
+    if (pieces==2) for (s=[-1,1]) translate([0,s*peg_offset,cap_height]) rotate([180,0,0]) cylinder(d=peg_diameter, h=peg_height);
+  }
+  vstay3_cuts(cap_height-epsilon);
+}
 // V-stay column: the top-stop rounded rectangle runs the FULL column height (vertical walls only),
 // giving a flat face each side for the three screws and a stiff spine between the electrodes
 module column_vstay() color(color_column) difference() {
@@ -716,6 +799,9 @@ module holder1() {
     } else if (electrode_mount=="vstay2") {
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=cap_height+2*epsilon, $fn=48);
       vstay2_cuts(v2_cavity_z0);
+    } else if (electrode_mount=="vstay3") {
+      for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=cap_height+2*epsilon, $fn=48);
+      vstay3_cuts(v2_cavity_z0);
     } else
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=top_face_z+5, $fn=48);
   }
