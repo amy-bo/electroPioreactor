@@ -70,6 +70,10 @@ layer_height    = 0.16;         // mm - PC-CF print layer height, as sliced (0.2
 guides     = [1,2,3,4];    // ports to add a tube guide on (1-based port indices; [0] = none; e.g. [1] or [1,2,3])
 guide_height    = 3;            // mm - height of the guide section (above the cap for part="cap"; below the top-stop face otherwise)
 guide_wall_multiple = 2;        // guide clearance beyond a port hole, as a multiple of min_wall
+// V-stay 3 outside, for cleaning and sterilising (11 Dec): every port boss a dome, the band tapering back into the body
+// below as above, and every non-functional inside corner on the outside rounded
+outer_fillet    = 1.5;          // mm - fillet radius on the outside's inside corners (0 = sharp, as before)
+outer_fillet_dz = layer_height; // mm - the fillets are built in layers this tall (one print layer)
 
 $fn = 72;
 epsilon = 0.05;               // small epsilon (mm): tiny overlap so coincident faces leave no zero-thickness slivers in CSG booleans
@@ -115,12 +119,12 @@ spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each
 
 // ---- silicone channels (silicone_channels = true, i.e. seal == "potted") ---------------------------------
 // A well round every needle and electrode, open through the cap top onto the septum so the silicone bonds to it, filled IN
-// SERIES from ONE injection port at the rear. The port splits into two branches, one each side; each branch runs through
-// the rear needle well, then the electrode well, then the front needle well on its side. Every link leaves its well
-// diametrically opposite (180 deg across) the point where it entered, so each well fills from one side and empties its
-// air out of the far side into the next link. Only TWO vents, at the ends of the chains: one from each front needle well,
-// leaving 180 deg from that well's entry and running the short way out into the septum window (open air, in view while
-// filling). Vents are small and round (pot_vent_d). Fill until silicone appears at both front vents.
+// SERIES, one chain per side, each from its OWN injection port at the rear: inlet -> rear needle well -> electrode well ->
+// front needle well -> vent. Every link leaves its well diametrically opposite (180 deg across) the point where it
+// entered, so each well fills from one side and pushes its air out of the far side into the next link. One vent per chain,
+// from the top of the front needle well, opposite that well's entry, the short way out into the septum window (open air,
+// in view while filling): a small teardrop (pot_vent_d), apex down in use = up in print. Fill each side on its own until
+// silicone shows at its vent; the two chains never meet, so nothing has to be stopped or pinned.
 // Air also leaves up each needle's tube channel and past each electrode's dam.
 pot_electrode_gap = 0.7;    // mm - radial silicone thickness round a 6 mm electrode
 pot_needle_well   = 2.6;    // mm - needle well diameter (16 G needle 1.65 mm: 0.48 mm of silicone); keeps min_wall
@@ -128,11 +132,11 @@ pot_needle_well   = 2.6;    // mm - needle well diameter (16 G needle 1.65 mm: 0
 pot_height        = 2.0;    // mm - well height above the cap top (plus the 0.6 mm slab: 2.6 mm of silicone)
 pot_gallery_d     = 1.4;    // mm - links between the wells (teardrop, apex down-in-use = up-in-print)
 pot_inlet_d       = 1.7;    // mm - injection port: a snug push fit on a 16 G (1.65 mm) blunt dispensing needle...
-pot_inlet_seat    = 4.0;    //      ...for this far in from the outside; there it splits into the two pot_gallery_d branches, so the
-                            //      needle (12.7 mm blunt 16 G) stops at the fork
-pot_branch_lead   = 2.0;    // mm - each branch's last straight run into its rear needle well, on the line through that well
-                            //      and the electrode well, so the branch enters exactly opposite where the link to the electrode leaves
-pot_vent_d        = 0.8;    // mm - the two vents: small and ROUND
+pot_inlet_seat    = 4.0;    //      ...for this far in from the outside, then it steps down to pot_gallery_d, so the needle
+                            //      (12.7 mm blunt 16 G) stops on that shoulder, short of the rear needle well
+pot_inlet_lead_d  = 2.3;    // mm - each inlet mouth: a 45deg lead-in to this, then this wide out through the cap rim (the
+                            //      two inlets converge outward: 3.2 mm apart at the rim)
+pot_vent_d        = 0.8;    // mm - the two vents: small teardrops, as the first potted draft's
 pot_vent_len      = 3.0;    // mm - from the front well's centre: long enough to end inside the septum window (open air,
                             //      in view while filling; render/check-walls.sh vent_outlet)
 pot_dam_clearance = 0.15;   // mm - electrode dam, above each electrode well: this far clear of the LARGEST seated electrode
@@ -593,6 +597,7 @@ module vstay2_cuts(z0) {
 module clampband2d_v2() offset(r=clamp_corner_radius) square([2*v2_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 
 // ---- potting (seal == "potted") ----------------------------------------
+funnel_height = 14;                                        // > cap_outer_diameter/2 - rod_column_radius (8.7) => steeper than 45deg
 pot_top_z     = cap_height + pot_height;                                     // well top (14.3)
 pot_gallery_z = cap_height + pot_gallery_d/2*sqrt(2) + 0.15;                // gallery axis: its apex stays 0.15 above the slab
 pot_inlet_z   = cap_height + pot_inlet_d/2*sqrt(2) + 0.1;
@@ -620,29 +625,34 @@ assert(seal!="potted" || pot_gallery_z + pot_gallery_d/2 < pot_top_z, "gallery t
 v2_cavity_z0 = (seal=="potted") ? ((electrode_mount=="vstay3") ? pot_dam_z0 : pot_dam_top_z - epsilon) : ceiling_z - epsilon;
                 // V from the septum up; potted: vstay3 from the dam's foot (the dam is the bottom pad's first 3 mm), others above it
 v3_cut_z0    = (seal=="potted") ? pot_dam_top_z - epsilon : v2_cavity_z0;   // vstay3: the full cavity cut starts above the dam
-// Chain layout (2D). Wells: 0,1 = electrodes (+x, -x); 2.. = needle wells (guide_pts order). Per side s (+1 / -1):
-//   inlet fork J -> P (pot_branch_lead before the rear well, on the rear-well/electrode line) -> rear well R -> electrode E
-//   (in on the R-E line, out at the opposite point X) -> front well F -> vent (out of F opposite its entry, into the window)
+// Chain layout (2D). Wells: 0,1 = electrodes (+x, -x); 2.. = needle wells (guide_pts order). Per side s (+1 / -1), its own
+// chain: inlet (mouth M on the funnel face, needle shoulder S) -> rear well R -> electrode E (in on the R-E line, out at
+// the opposite point X) -> front well F -> vent (out of F opposite its entry, into the window)
 pot_wells = concat([for (s=[1,-1]) [[s*rod_offset, 0], pot_electrode_r]],
                    [for (p=guide_pts()) [p, pot_needle_well/2]]);
 function body_r(a) = cap_outer_diameter/2 + ((abs(((a - flange_angle + 540) % 360) - 180) <= flange_arc/2) ? flange_push : 0);
 function pot_unit(v) = v / norm(v);
-pot_inlet_out = body_r(270);                                                  // inlet mouth (rear), wherever the flange is
-pot_fork      = [0, -(pot_inlet_out - pot_inlet_seat)];                        // J: end of the needle seat, where it splits
+function funnel_slope() = (cap_outer_diameter/2 - rod_column_radius) / funnel_height;   // funnel: inward per mm up (rear and front)
 function pot_well_idx(p) = [for (i=[0:len(guide_pts())-1]) if (norm(guide_pts()[i] - p) < 1e-6) i][0];
 function pot_side(s) = let(
   R = [for (p=guide_pts()) if (p[1] < 0 && sign(p[0]) == s) p][0],
   F = [for (p=guide_pts()) if (p[1] > 0 && sign(p[0]) == s) p][0],
   E = [s*rod_offset, 0],
   u = pot_unit(E - R),                                                         // R -> E direction
-  P = R - (pot_needle_well/2 + pot_branch_lead)*u,                             // in to R along u, so in and out are opposite
   X = E + pot_electrode_r*u,                                                   // out of E opposite where it came in
   w = pot_unit(F - X),                                                         // X -> F: F's entry direction
-  V = F + (pot_needle_well/2)*w                                                // F's exit point, opposite its entry
-) [R, F, E, P, X, w, V];
-// links: [well it leaves (-1 = the inlet fork), well it enters, a, b]
+  V = F + (pot_needle_well/2)*w,                                               // F's exit point, opposite its entry
+  // inlet: from outside straight in to R along u (so it enters opposite where the link to E leaves). t along -u from R:
+  // where it meets the cap's outside at the cap rim (t_rim) and the funnel face at the inlet height (t_out)
+  b  = R*u, ang = atan2((R - 8*u)[1], (R - 8*u)[0]),
+  t_rim = b + sqrt(b*b - R*R + pow(body_r(ang), 2)),
+  t_out = b + sqrt(b*b - R*R + pow(body_r(ang) - (pot_inlet_z - cap_height)*funnel_slope(), 2)),
+  S  = R - (t_out - pot_inlet_seat)*u,                                         // the needle's shoulder
+  M  = R - t_out*u                                                             // the mouth, on the funnel face
+) [R, F, E, S, X, w, V, M, u, t_rim];
+// links: [well it leaves (-1 = its inlet), well it enters, a, b]; per side: inlet (shoulder to R), R->E, E->F
 pot_links = [for (s=[1,-1]) let(q=pot_side(s), r=2+pot_well_idx(q[0]), f=2+pot_well_idx(q[1]), e=(s>0) ? 0 : 1)
-  each [[-1, r, pot_fork, q[3]], [-1, r, q[3], q[0]], [r, e, q[0], q[2]], [e, f, q[4], q[1]]]];
+  each [[-1, r, q[3], q[0]], [r, e, q[0], q[2]], [e, f, q[4], q[1]]]];
 // vents: [well, start, heading deg, length]: from F's centre along w, so out of F opposite where it came in
 pot_vents = [for (s=[1,-1]) let(q=pot_side(s)) [2+pot_well_idx(q[1]), q[1], atan2(q[5][1], q[5][0]), pot_vent_len]];
 // 2D distances: point to segment, segment to segment (segments that cross are 0)
@@ -655,18 +665,22 @@ function vent_end(v) = v[1] + v[3]*[cos(v[2]), sin(v[2])];
 // vent to every well but its own and to every link not into its own well
 pot_link_well_gap = min([for (l=pot_links, w=[0:len(pot_wells)-1]) if (w != l[0] && w != l[1])
   pseg(pot_wells[w][0], l[2], l[3]) - pot_wells[w][1] - pot_gallery_d/2]);
-pot_link_link_gap = min([for (i=[1:3], j=[5:7]) sseg(pot_links[i][2], pot_links[i][3], pot_links[j][2], pot_links[j][3]) - pot_gallery_d]);   // the two sides, past the fork
+pot_link_link_gap = min([for (i=[0:2], j=[3:5]) sseg(pot_links[i][2], pot_links[i][3], pot_links[j][2], pot_links[j][3]) - pot_gallery_d]);   // the two chains
+// the two inlets' needle seats (to the mouth) and lead-ins, to each other: they converge outward, so closest at the mouths
+pot_inlet_gap = let(a=pot_side(1), c=pot_side(-1)) min(sseg(a[3], a[7], c[3], c[7]) - pot_inlet_d,
+  sseg(a[7], a[0] - a[9]*a[8], c[7], c[0] - c[9]*c[8]) - pot_inlet_lead_d);
 pot_vent_well_gap = min([for (v=pot_vents, w=[0:len(pot_wells)-1]) if (w != v[0])
   pseg(pot_wells[w][0], v[1], vent_end(v)) - pot_wells[w][1] - pot_vent_d/2]);
 pot_vent_link_gap = min([for (v=pot_vents, l=pot_links) if (l[1] != v[0])
   sseg(v[1], vent_end(v), l[2], l[3]) - pot_vent_d/2 - pot_gallery_d/2]);
 assert(seal!="potted" || pot_link_well_gap >= min_wall, str("a link passes ", pot_link_well_gap, " mm from a well it does not join (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_link_link_gap >= min_wall, str("the two branches come ", pot_link_link_gap, " mm apart (min_wall ", min_wall, ")"));
+assert(seal!="potted" || pot_link_link_gap >= min_wall, str("the two chains come ", pot_link_link_gap, " mm apart (min_wall ", min_wall, ")"));
+assert(seal!="potted" || pot_inlet_gap >= min_wall, str("the two inlets come ", pot_inlet_gap, " mm apart (min_wall ", min_wall, ")"));
 assert(seal!="potted" || pot_vent_well_gap >= min_wall, str("a vent passes ", pot_vent_well_gap, " mm from another well (min_wall ", min_wall, ")"));
 assert(seal!="potted" || pot_vent_link_gap >= min_wall, str("a vent passes ", pot_vent_link_gap, " mm from a link (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_fork[1] < -(port_ring_radius + pot_needle_well/2 + 1.0), "inlet: the needle seat reaches the rear needle wells");
-if (seal=="potted") echo(str("silicone channels (series): ", len(pot_links), " links, ", len(pot_vents), " round vents (", pot_vent_d,
-  " mm); min wall link-well ", pot_link_well_gap, ", link-link ", pot_link_link_gap, ", vent-well ", pot_vent_well_gap, ", vent-link ", pot_vent_link_gap));
+assert(seal!="potted" || norm(pot_side(1)[3] - pot_side(1)[0]) >= pot_needle_well/2 + 1.0, "inlet: the needle seat reaches the rear needle well");
+if (seal=="potted") echo(str("silicone channels (series): ", len(pot_links), " links in two separate chains, ", len(pot_vents), " teardrop vents (", pot_vent_d,
+  " mm); min wall link-well ", pot_link_well_gap, ", chain-chain ", pot_link_link_gap, ", inlet-inlet ", pot_inlet_gap, ", vent-well ", pot_vent_well_gap, ", vent-link ", pot_vent_link_gap));
 module pot_needle_wells2d() for (p=guide_pts()) difference() {
   translate(p) circle(d=pot_needle_well, $fn=40);
   offset(r=min_wall) openings2d();                     // front wells: min_wall from the septum window
@@ -684,16 +698,18 @@ module potting_cuts() if (seal=="potted") {
   if (electrode_mount=="vstay3") translate([0,0,pot_dam_z0-epsilon]) linear_extrude(pot_dam_top_z-pot_dam_z0+epsilon) dam2d_v3();   // V dam
   translate([0,0,ceiling_z-epsilon]) linear_extrude(pot_top_z-ceiling_z+epsilon) pot_needle_wells2d();
   for (p=guide_pts()) translate([p[0],p[1],pot_top_z-epsilon]) cylinder(r1=pot_needle_well/2, r2=port_diameter/2, h=(pot_needle_well-port_diameter)/2+epsilon, $fn=40);
-  // inlet: the needle seat from the rear mouth to the fork, with a 45deg lead-in for the needle
-  pot_seg(pot_fork, [0, -(pot_inlet_out + 2)], pot_inlet_z, pot_inlet_d);
-  translate([0, -(pot_inlet_out - 1.0), pot_inlet_z]) rotate([90,0,0]) cylinder(d1=pot_inlet_d, d2=pot_inlet_d+2*3, h=3, $fn=32);
+  // the two inlets: the needle seat from outside to the shoulder, with a 45deg lead-in for the needle at the mouth
+  for (s=[1,-1]) let(q=pot_side(s), u=q[8], M=q[7], a=atan2(-u[1], -u[0]), L=(pot_inlet_lead_d-pot_inlet_d)/2) {
+    pot_seg(q[3], M, pot_inlet_z, pot_inlet_d);
+    translate([M[0], M[1], pot_inlet_z]) rotate(a) rotate([0,90,0]) translate([0,0,-L]) cylinder(d1=pot_inlet_d, d2=pot_inlet_lead_d, h=L+epsilon, $fn=32);
+    pot_seg(M, q[0] - (q[9] + 1)*u, pot_inlet_z, pot_inlet_lead_d);
+  }
   // the two series chains
   for (l=pot_links) pot_seg(l[2], l[3], pot_gallery_z, pot_gallery_d);
   pot_vent_cuts();
 }
-// the two small round vents (grow > 0 thickens them: render/check-walls.scad)
-module pot_vent_cuts(grow=0)
-  for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_d+2*grow, h=v[3], $fn=24);
+// the two small teardrop vents, apex down in use = up in print (grow > 0 thickens them)
+module pot_vent_cuts(grow=0) for (v=pot_vents) pot_run(v[1], pot_vent_z, v[2], pot_vent_d + 2*grow, v[3]);
 // the silicone, for renders: the potting cavities less the electrodes and needles in them
 module potting_volume() if (seal=="potted") difference() {
   intersection() {
@@ -861,7 +877,7 @@ module guides_solid() {
 // port channels are bored through by holder1().
 function near_open(p) = let(og = concat(openings>=1 ? [90] : [], openings>=2 ? [270] : []))
   len(og)>0 && min([for(o=og) abs(((atan2(p[1],p[0])-o+540)%360)-180)]) <= 45;
-module guides_topstop() {
+module guides_topstop() if (electrode_mount=="vstay3") guides_domes(); else {
   pts = [for (g=selected_guides) guide_pts()[g-1]];
   if (len(pts) > 0) {
     gxw = guide_wall_multiple * min_wall;
@@ -953,16 +969,89 @@ module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode
 // the one before, and (thumb screw only) the lead guides
 module column_vstay3() color(color_column) difference() {
   union() {
-    translate([0,0,cap_height]) racetrack(column_height, rod_column_radius);
-    translate([0,0,v3_band_z0]) linear_extrude(v3_band_h) clampband2d_v3();
-    hull() {
-      translate([0,0,v3_band_z0+v3_band_h-0.01]) linear_extrude(0.01) clampband2d_v3();
-      translate([0,0,v3_shoulder_z]) linear_extrude(0.01) rt_outline2d();
-    }
-    if (v3_lead_guide) for (m=[0,1]) mirror([m,0,0]) v3_guide_solid();
+    column_vstay3_outer();
     if (pieces==2) for (s=[-1,1]) translate([0,s*peg_offset,cap_height]) rotate([180,0,0]) cylinder(d=peg_diameter, h=peg_height);
   }
   vstay3_cuts(cap_height-epsilon);
+}
+// its outside, uncut: neck, band, a 45deg shoulder above the band and (11 Dec) its mirror image below, so the band recedes
+// into the body both ways (printed top face down the lower one shrinks as it rises: no overhang), and the lead guides
+v3_under_z = v3_band_z0 - (v3_shoulder_z - (v3_band_z0 + v3_band_h));
+module column_vstay3_outer() {
+  translate([0,0,cap_height]) racetrack(column_height, rod_column_radius);
+  translate([0,0,v3_band_z0]) linear_extrude(v3_band_h) clampband2d_v3();
+  hull() {
+    translate([0,0,v3_band_z0+v3_band_h-0.01]) linear_extrude(0.01) clampband2d_v3();
+    translate([0,0,v3_shoulder_z]) linear_extrude(0.01) rt_outline2d();
+  }
+  hull() {
+    translate([0,0,v3_band_z0]) linear_extrude(0.01) clampband2d_v3();
+    translate([0,0,v3_under_z]) linear_extrude(0.01) rt_outline2d();
+  }
+  if (v3_lead_guide) for (m=[0,1]) mirror([m,0,0]) v3_guide_solid();
+}
+// V-stay 3 port bosses on the top face: one per needle port, front and rear alike, each a dome hanging from the top
+// face: half an ellipsoid, guide radius (port + 2 x min_wall) at the face and guide_height deep, closing onto the port
+// (no ledge). Printed top face down each layer is no bigger than the one below.
+boss_r = port_diameter/2 + guide_wall_multiple*min_wall;
+function boss_rad(h) = boss_r*sqrt(max(0, 1 - pow(h/guide_height, 2)));
+module boss_dome() rotate_extrude($fn=48) polygon(concat([[0,0]],
+  [for (i=[0:24]) let(h=guide_height*i/24) [boss_rad(h), -h]]));
+module guides_domes() for (g=selected_guides) let(p=guide_pts()[g-1]) translate([p[0],p[1],top_face_z]) boss_dome();
+// the holder's outside before any cut (vstay3): the fillets are taken from its slices
+module outer_solid_v3() {
+  linear_extrude(cap_height) body2d();
+  intersection() {
+    hull() { translate([0,0,cap_height-0.05]) linear_extrude(0.1) body2d(); translate([0,0,join_z]) linear_extrude(0.1) rt_outline2d(); }
+    translate([0,0,cap_height]) linear_extrude(join_z-cap_height+1) body2d();
+  }
+  column_vstay3_outer();
+  guides_domes();
+}
+// Fillets: a 3D morphological closing (a ball of radius outer_fillet rolled round the outside) of outer_solid_v3, built
+// from its slices outer_fillet_dz apart: dilate each slice by the ball's section at every neighbouring height, then
+// erode the same way. Each layer is the smaller of the closings at its bottom and top, so a layer never stands proud of
+// the exact surfaces it is unioned with. Convex edges and flat faces are unchanged; only inside corners fill.
+of_k = ceil(outer_fillet/outer_fillet_dz);
+function of_r(k) = sqrt(max(0, pow(outer_fillet,2) - pow(k*outer_fillet_dz,2)));
+// the slice of outer_solid_v3 at height z, in 2D (a slice of the hull of two parallel convex outlines A (t=0) and B (t=1)
+// is (1-t)A + tB, a Minkowski sum)
+module of_blend(t) if (t <= 0.001) children(0); else if (t >= 0.999) children(1);
+  else minkowski() { scale(1-t) children(0); scale(t) children(1); }
+module of_slice(z) {
+  if (z < cap_height) body2d();
+  if (z >= cap_height && z <= join_z) intersection() {
+    body2d();
+    of_blend((z - cap_height)/(join_z - cap_height)) { hull() body2d(); rt_outline2d(); }
+  }
+  if (z >= cap_height && z <= top_face_z) rt_outline2d();
+  if (z >= v3_band_z0 && z <= v3_band_z0 + v3_band_h) clampband2d_v3();
+  if (z > v3_band_z0 + v3_band_h && z <= v3_shoulder_z)
+    of_blend((z - v3_band_z0 - v3_band_h)/(v3_shoulder_z - v3_band_z0 - v3_band_h)) { clampband2d_v3(); rt_outline2d(); }
+  if (z >= v3_under_z && z < v3_band_z0)
+    of_blend((v3_band_z0 - z)/(v3_band_z0 - v3_under_z)) { clampband2d_v3(); rt_outline2d(); }
+  if (v3_lead_guide && z >= v3_guide_z0 && z <= top_face_z) for (m=[0,1]) mirror([m,0]) hull() {
+    translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide + 2*v3_guide_wall, v3_guide_width + 2*v3_guide_wall);
+    translate([rod_offset,0]) guide_rr2d(0.1, v3_guide_width + 2*v3_guide_wall);
+  }
+  if (z >= top_face_z - guide_height && z <= top_face_z) let(h=top_face_z - z)
+    for (g=selected_guides) let(p=guide_pts()[g-1]) translate(p)
+      circle(r=max(0.01, boss_rad(h)), $fn=48);
+}
+module of_dilate(z) union() for (k=[-of_k:of_k]) offset(r=of_r(k), $fn=24) of_slice(z + k*outer_fillet_dz);
+module of_close(z) intersection_for(k=[-of_k:of_k]) offset(r=-of_r(k), $fn=24) of_dilate(z + k*outer_fillet_dz);
+// built only where outer_solid_v3 has inside corners: round the band's lower taper (where it meets the funnel) and from
+// the band's top to the top face (shoulder into the neck, lead guides, bosses)
+of_zones = [[v3_under_z - outer_fillet, v3_band_z0], [v3_band_z0 + v3_band_h, top_face_z]];
+module outer_fillets_v3() for (zz=of_zones) let(n=ceil((zz[1]-zz[0])/outer_fillet_dz)) for (i=[0:n-1])
+  let(z=zz[0] + i*outer_fillet_dz, z1=min(z + outer_fillet_dz, zz[1]))
+  translate([0,0,z]) linear_extrude(z1 - z) intersection() { of_close(z); of_close(z1); }
+// fillets only where they keep no function from working: nothing outboard of the band faces (sockets, screw heads, the
+// fork's path down the lead guide), nothing in the septum window and its tunnel
+module outer_fillets_kept() difference() {
+  outer_fillets_v3();
+  for (m=[0,1]) mirror([m,0,0]) translate([v3_face_x - epsilon, -50, -1]) cube([50, 100, 100]);
+  holder_window_cuts();
 }
 // V-stay column: the top-stop rounded rectangle runs the FULL column height (vertical walls only),
 // giving a flat face each side for the three screws and a stiff spine between the electrodes
@@ -1016,7 +1105,7 @@ module rods() color(color_steel) for(s=[-1,1]) translate([s*rod_offset,0,top_fac
 // NOTHING starts in mid-air - both sides and front/rear all land on the
 // racetrack. funnel_height is taller than the cap overhang so the slope is steeper
 // than 45deg everywhere (i.e. the connection starts lower down the print).
-funnel_height = 14;                                        // > cap_outer_diameter/2 - rod_column_radius (8.7) => steeper than 45deg
+// funnel_height (above, with the potting numbers that use it)
 join_z   = cap_height + funnel_height;
 module rt_outline2d() hull() {
   for(s=[-1,1]) translate([s*rod_offset,0]) circle(r=rod_column_radius, $fn=48);
@@ -1034,6 +1123,13 @@ module ports2d() {
     }
 }
 
+// (2) of holder1: the gasket-access openings
+module holder_window_cuts() {
+  if (port_style=="ports") {
+    if (opening_style=="fan") opening_fan();
+    else opening_bore_tilted();
+  } else translate([0,0,cap_height-top_thickness-epsilon]) linear_extrude(top_face_z-(cap_height-top_thickness)+5) ports2d();
+}
 module holder1() {
   difference() {
     union() {
@@ -1065,13 +1161,11 @@ module holder1() {
           }
         // (2) gasket-access openings - flared or tilted per opening_style (open window in
         // "open" style) - cut HERE, before the column is unioned in, so they never carve it
-        if (port_style=="ports") {
-          if (opening_style=="fan") opening_fan();
-          else opening_bore_tilted();
-        } else translate([0,0,cap_height-top_thickness-epsilon]) linear_extrude(top_face_z-(cap_height-top_thickness)+5) ports2d();
+        holder_window_cuts();
       }
       column();                                       // re-added whole: untouched by the wedge/openings
       color(color_column) guides_topstop();                 // added after the wedge cuts so the front ones survive
+      if (electrode_mount=="vstay3" && outer_fillet > 0) color(color_column) outer_fillets_kept();
     }
     // (3) tube channels: full circles cut through EVERYTHING they cross (funnel, column
     // wall, clamp band, guides) so the bore stays round all the way down
