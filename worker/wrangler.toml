@@ -1,0 +1,23 @@
+# The guide's "Ask" endpoint: answers a reader's question about one step with
+# Claude, and passes unsolved ones to the contact form. Deploy by hand from
+# this folder (see README.md); the API key is a secret Martin adds himself.
+name = "electropioreactor-ask"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://docs.electropioreactor.org"
+# CONTACT_FORM_URL = ""   # where "I still need help" posts; unset = handoff off
+
+# Per-IP limits: 5 questions and 1 handoff a minute. namespace_id is any number
+# unique in the account. Without these bindings the Worker refuses everything.
+[[ratelimits]]
+name = "ASK_LIMITER"
+namespace_id = "4101"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "HANDOFF_LIMITER"
+namespace_id = "4102"
+simple = { limit = 1, period = 60 }

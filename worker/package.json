@@ -1,0 +1,17 @@
+{
+  "name": "electropioreactor-ask",
+  "version": "1.0.0",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "steps": "node scripts/build-steps.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "yaml": "2.9.0"
+  },
+  "type": "module",
+  "private": true
+}
