@@ -2,6 +2,10 @@
 
 Done-work log for the electroPioreactor repository, newest first. Open work stays in the "Still to specify" list of the AEP0.2 [BoM](AsepticElectroPioreactor/CARMA_PumpPriming/Assembly/BoM.md) and in the `<!-- TODO -->` comments of the step files under `docs/steps/`.
 
+## 2026-12-11
+
+- [x] **Vial cap: connector, silicone channels and bought-parts options; vents rebuilt (branch `vial-cap-pjp229`)** — `Components/Vial Cap/Vial Cap.scad` is the source of truth for three top-level options: `connector` (`"banana"`, the Electro-PJP 229-4 socket as the thumb screw, default; `"fork"`, a DIN 464 thumb screw clamping Gerrit's Toolstation 93054 fork, 3.7 mm slot, through the lead guide; `"ring"`, AEP0.2's ring terminal under the thumb screw), `silicone_channels` (on by default) and `show_bought_parts` (the non-printed parts as simple shapes). A fork under the PJP 229-4 was checked and rejected: its slot fits the M3 stud, but the PJP body stands 1.0–1.2 mm off the band, more than the 0.75 mm tongue, so nothing would clamp it. The spare fifth needle port is gone. The silicone channels are rebuilt so that every well fills from one side and vents from the other: the injection port runs along the spine into both electrode wells, a cross-feed fills the rear needle wells and short links fill the front ones; six round 1.7 mm vents (a 16 G needle stops one), each straight out through the nearest outside face, replace the four teardrop vents that ran forward into the septum window; the scad asserts min_wall round every vent and feed. The 3D viewer (`render/renders/pjp229/Vial Cap PJP 229-4 viewer.html`) is rebuilt from the scad with the silicone and gains Septum on/off and a see-through cap showing the silicone in yellow. Not printed, filled or tested.
+
 ## 2026-12-09
 
 - [x] **Vial cap V-stay 2 viewer** — `Components/Vial Cap/render/renders/Vial Cap V-stay 2 viewer.html`, a single-file three.js viewer for showing the V-stay 2 proposal in a presentation: AEP0.2 vs V-stay 2 vs potted, section cuts, see-through cap, take-apart animation, rear view of the nut slots. Sources in `render/vstay2-viewer/`.

@@ -170,6 +170,8 @@ button[aria-pressed="true"] { background: rgba(150, 175, 210, 0.18); border-colo
             <button class="toggle" id="beamBtn" aria-pressed="true"><span class="dot"></span>Light path <span class="note">IR, drawn red</span></button>
             <button class="toggle" id="liquidBtn" aria-pressed="true"><span class="dot"></span>Liquid &amp; gas</button>
             <button class="toggle" id="explodeBtn" aria-pressed="false"><span class="dot"></span>Exploded view</button>
+            <button class="toggle" id="septumBtn" aria-pressed="true"><span class="dot"></span>Septum</button>
+            <button class="toggle" id="xrayBtn" aria-pressed="false"><span class="dot"></span>See-through cap <span class="note">silicone in yellow</span></button>
             <button class="toggle turn" id="turnBtn" aria-pressed="true"><span class="dot"></span>Turntable</button>
             <button class="toggle turn" id="whiteBtn" aria-pressed="false"><span class="dot"></span>White background</button>
           </div>
@@ -265,6 +267,7 @@ const INFO = {
   temp_probe: 'MLX90632 non-contact IR thermometer · reads the vial wall',
   beam: 'IR light path (shown red; invisible in life)',
   nuts: 'M3 square nuts (DIN 562) in the rear slots',
+  potting: 'Silicone sealant, cured: injected at the rear port; fills the wells round every needle and electrode, onto the septum. Each round vent is stopped with a needle once silicone shows there',
   pjp_red: 'Electro-PJP 229-4 2 mm socket, red, on the anode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
   pjp_black: 'Electro-PJP 229-4 2 mm socket, black, on the cathode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
   pjp_studs: 'PJP 229-4 M3 studs (nickel-plated brass)',
@@ -440,6 +443,7 @@ const MATS = {
   pd_die: pdDieMat,
   beam: beamMat,
   nuts: steel(0.4),
+  potting: phys({ color: 0xf5c518, roughness: 0.55, transmission: 0.15, thickness: 1, ior: 1.41, emissive: 0x3a2a00, emissiveIntensity: 0.4 }),
   pjp_red: phys({ color: 0xc8191b, roughness: 0.42, clearcoat: 0.3 }), pjp_black: phys({ color: 0x1b1c1f, roughness: 0.42, clearcoat: 0.3 }),
   pjp_studs: phys({ color: 0xd8c07a, metalness: 1, roughness: 0.38, envMapIntensity: 0.5 }),
   plug_red: phys({ color: 0xb81416, roughness: 0.5 }), plug_black: phys({ color: 0x1a1a1c, roughness: 0.5 }),
@@ -662,6 +666,20 @@ function setTurn(on) {
 $('beamBtn').addEventListener('click', () => setBeam(!beamOn));
 $('liquidBtn').addEventListener('click', () => LIQUID.setVisible(!LIQUID.on));
 $('explodeBtn').addEventListener('click', () => setExplode(EX.to !== 1));
+// Septum on/off, and a see-through cap that shows the silicone sealant (yellow) inside it
+function setSeptum(on) {
+  if (meshes.septum) meshes.septum.visible = on;
+  $('septumBtn').setAttribute('aria-pressed', String(on));
+}
+let xrayOn = false;
+function setXray(on) {
+  xrayOn = on;
+  capMat.transparent = on; capMat.opacity = on ? 0.3 : 1; capMat.depthWrite = !on; capMat.needsUpdate = true;
+  if (meshes.cap) { meshes.cap.renderOrder = on ? 2 : 0; meshes.cap.castShadow = !on; }
+  $('xrayBtn').setAttribute('aria-pressed', String(on));
+}
+$('septumBtn').addEventListener('click', () => setSeptum(!(meshes.septum && meshes.septum.visible)));
+$('xrayBtn').addEventListener('click', () => setXray(!xrayOn));
 $('turnBtn').addEventListener('click', () => setTurn(!controls.autoRotate));
 $('whiteBtn')?.addEventListener('click', () => setWhite(!whiteOn));
 // View pop-up: camera presets and display toggles
@@ -860,6 +878,7 @@ function setupExplode() {
   for (const n of ['pjp_red', 'pjp_black', 'pjp_studs']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 22, 0, 24), 0.35);
   for (const n of ['plug_red', 'plug_black', 'plug_pins', 'lead_red', 'lead_black']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 48, 0, 24), 0.2);
   move(meshes.cap, V3(0, 0, 24), 0.45);
+  move(meshes.potting, V3(0, 0, 24), 0.45);
   move(meshes.septum, V3(0, 0, 13), 0.55);
   const tc = centreOf('temp_module');
   if (tc) for (const n of ['temp_module', 'temp_module_parts', 'temp_probe']) move(meshes[n], radial(tc, 22), 0.7);
@@ -1379,9 +1398,11 @@ const LIQUID = (() => {
   try { setupExplode(); } catch (e) { console.error("explode", e); }
   setBeam(true);
   setWhite(WHITE0);
+  if (/(^|[#&])noseptum\b/.test(location.hash)) setSeptum(false);
+  if (/(^|[#&])xray\b/.test(location.hash)) setXray(true);
   setTurn(!STILL && !REDUCED);
   goView(HASH_VIEW || 'assembly', true);
-  window.__viewer = { THREE, scene, camera, renderer, controls, root, meshes, goView, setTurn, setWhite, setExplode, hideTip: () => tip.classList.remove('show'), liquid: LIQUID };
+  window.__viewer = { THREE, scene, camera, renderer, controls, root, meshes, goView, setTurn, setWhite, setExplode, setSeptum, setXray, hideTip: () => tip.classList.remove('show'), liquid: LIQUID };
   window.dispatchEvent(new Event('viewer-ready'));
   frame();
   $('status').classList.add('gone');

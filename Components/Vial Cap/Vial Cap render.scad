@@ -232,7 +232,7 @@ screw_tip_x = (electrode_mount=="vstay2") ? bar_x + bar_diameter/2 : rod_offset 
 // vstay3: one flat washer pressed into its pocket in the band (0.2 proud), spring washer, insulated M3 spade (fork) terminal,
 // then the head (M3 x 10 thumb screw). Drawn as fitted on the nominal electrode: the real 10 mm screw with its tip on the
 // electrode, the head v3_gap() off the band, and the spring washer part-compressed to fill what the washer and the spade leave.
-spade_w = 6.0; spade_slot = 3.2;
+spade_w = v3_spade_w; spade_slot = v3_spade_slot;   // from Vial Cap.scad (connector)
 v3_g = v3_gap(electrode_diameter);                                       // 2.875 on a 6.0 mm electrode
 spring_h = v3_g - v3_proud - v3_spade_t;                                 // the spring washer's height as fitted (0.8 flat .. 1.6 free)
 assert(electrode_mount!="vstay3" || v3_pjp || (spring_h >= v3_spring_t && spring_h <= v3_spring_free), "render: the stack does not fit the gap");
@@ -260,7 +260,8 @@ module flat_washer2() translate([v3_flat_t,0,0]) washer();   // the second flat 
 // vinyl-insulated barrel and the wire UP (+Z). In rotate([0,90,0]) local +x is world -Z. Tongue and barrel export separately.
 module spade_tongue() translate([v3_proud+spring_h,0,0]) rotate([0,90,0]) linear_extrude(v3_spade_t) difference() {
   union() { circle(d=spade_w, $fn=48); translate([-spade_w/2-4,-spade_w/2]) square([spade_w/2+4, spade_w]); translate([-spade_w/2-6,-1.6]) square([2.1,3.2]); }
-  hull() { circle(d=spade_slot, $fn=32); translate([10,0]) circle(d=spade_slot, $fn=32); }
+  if (connector == "ring") circle(d=spade_slot, $fn=32);                                 // ring terminal: a hole
+  else hull() { circle(d=spade_slot, $fn=32); translate([10,0]) circle(d=spade_slot, $fn=32); }   // fork: slot open downward
 }
 module spade_barrel() translate([v3_proud+spring_h+v3_spade_t/2+v3_barrel_off,0,0]) rotate([0,90,0]) {   // barrel axis beside the tongue, as on a real crimp
   translate([-v3_hole_to_barrel,0,0]) rotate([0,-90,0]) hull() { cylinder(d=3.6, h=0.5, $fn=40); translate([0,0,1.5]) cylinder(d=4.6, h=8.5, $fn=40); }   // red insulation
@@ -527,7 +528,7 @@ want("nuts",       c_steel)   nuts();
 want("nut_p",      c_steel)   nuts(1);
 want("nut_n",      c_steel)   nuts(-1);
 want("bars",       c_steel)   bars();
-want("potting",    [0.95,0.55,0.20,0.9]) potting_volume();   // seal = "potted": the cured silicone (gallery, wells, vents)
+want("potting",    [0.95,0.55,0.20,0.9]) scale([0.996,0.996,0.998]) potting_volume();   // shrunk 0.4 % so it does not flicker through the cap in a preview   // seal = "potted": the cured silicone (gallery, wells, vents)
 want("bar_p",      c_steel)   bars(1);
 want("bar_n",      c_steel)   bars(-1);
 want("screws",     c_steel)   terminals_at() pan_screw();            // vstay: terminal screws
