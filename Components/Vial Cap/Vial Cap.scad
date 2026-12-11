@@ -114,32 +114,27 @@ top_skin             = 1.5;   // mm - material left above the upper insert hole
 spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each screw where it is proud of the face
 
 // ---- silicone channels (silicone_channels = true, i.e. seal == "potted") ---------------------------------
-// A well round every needle and electrode, open through the cap top onto the septum so the silicone bonds to it.
-// Feed (11 Dec): ONE injection port at the rear runs straight in along the spine (x = 0) to a pool between the two
-// electrode wells, which opens into each of them on its INNER side; a cross-feed on the rear needle ports' line feeds
-// the two rear needle wells; a short link from each electrode well feeds the front needle well beside it. So each
-// electrode well fills from the inside and last on its OUTER side, and each needle well last on the side away from its feed.
-// Vents: round (pot_vent_d), one per well, each straight from the well's last-to-fill side out through the nearest outside
-// face: the electrode vents straight out sideways (+-X); the needle-well vents radially (the front two turned
-// pot_vent_front_turn away from the septum window, which they would otherwise break into). A 16 G needle pushed into a
-// vent stops it: stop each vent as silicone appears there and keep injecting until all six have shown silicone.
+// A well round every needle and electrode, open through the cap top onto the septum so the silicone bonds to it, filled IN
+// SERIES from ONE injection port at the rear. The port splits into two branches, one each side; each branch runs through
+// the rear needle well, then the electrode well, then the front needle well on its side. Every link leaves its well
+// diametrically opposite (180 deg across) the point where it entered, so each well fills from one side and empties its
+// air out of the far side into the next link. Only TWO vents, at the ends of the chains: one from each front needle well,
+// leaving 180 deg from that well's entry and running the short way out into the septum window (open air, in view while
+// filling). Vents are small and round (pot_vent_d). Fill until silicone appears at both front vents.
 // Air also leaves up each needle's tube channel and past each electrode's dam.
 pot_electrode_gap = 0.7;    // mm - radial silicone thickness round a 6 mm electrode
 pot_needle_well   = 2.6;    // mm - needle well diameter (16 G needle 1.65 mm: 0.48 mm of silicone); keeps min_wall
                             //      between the three rear wells (3.5 mm apart) - the draft's 3.0 left 0.52 mm
-pot_height        = 2.4;    // mm - well height above the cap top (plus the 0.6 mm slab: 3.0 mm of silicone); 2.4 so the
-                            //      1.8 mm cross-feed and the 1.9 mm vent bores fit under the well tops
-pot_gallery_d     = 1.4;    // mm - feed channels (teardrop, apex down-in-use = up-in-print)
+pot_height        = 2.0;    // mm - well height above the cap top (plus the 0.6 mm slab: 2.6 mm of silicone)
+pot_gallery_d     = 1.4;    // mm - links between the wells (teardrop, apex down-in-use = up-in-print)
 pot_inlet_d       = 1.7;    // mm - injection port: a snug push fit on a 16 G (1.65 mm) blunt dispensing needle...
-pot_inlet_seat    = 4.0;    //      ...for this far in from the outside, then it steps down to pot_gallery_d: the needle (12.7 mm
-                            //      blunt 16 G) seats on that shoulder, short of the rear cross-feed
-pot_xfeed_d       = 1.8;    // mm - rear cross-feed (inlet to the two rear needle wells)
-pot_vent_d        = 1.9;    // mm - vents: ROUND. Outer bore, modelled 1.9 so it prints near 1.7 (or run a 1.7 mm drill through):
-                            //      a snug push fit on a 16 G (1.65 mm) needle, which stops the vent...
-pot_vent_seat     = 3.0;    //      ...for the outer 3 mm, then a pot_vent_neck neck into the well: the stop needle seats on the
-pot_vent_neck     = 1.1;    //      shoulder. Blanking pins and stop needles: 1.7 mm or less
-pot_vent_front_turn = 15;   // deg - front needle-well vents turned this far off radial, away from the septum window
-pot_pool_x        = 0.6;    // mm - how far the spine pool cuts into each electrode well's inner side
+pot_inlet_seat    = 4.0;    //      ...for this far in from the outside; there it splits into the two pot_gallery_d branches, so the
+                            //      needle (12.7 mm blunt 16 G) stops at the fork
+pot_branch_lead   = 2.0;    // mm - each branch's last straight run into its rear needle well, on the line through that well
+                            //      and the electrode well, so the branch enters exactly opposite where the link to the electrode leaves
+pot_vent_d        = 0.8;    // mm - the two vents: small and ROUND
+pot_vent_len      = 3.0;    // mm - from the front well's centre: long enough to end inside the septum window (open air,
+                            //      in view while filling; render/check-walls.sh vent_outlet)
 pot_dam_clearance = 0.15;   // mm - electrode dam, above each electrode well: this far clear of the LARGEST seated electrode
 pot_dam_height    = 1.0;    //      vstay/vstay2: a round bore this tall. vstay3: the V itself plus an outer half-bore sized for the
 pot_dam_height_v3 = 3.0;    //      largest electrode where the V seats it, pot_dam_height_v3 tall (the bottom V pad's first 3 mm),
@@ -601,7 +596,7 @@ module clampband2d_v2() offset(r=clamp_corner_radius) square([2*v2_face_x-2*clam
 pot_top_z     = cap_height + pot_height;                                     // well top (14.3)
 pot_gallery_z = cap_height + pot_gallery_d/2*sqrt(2) + 0.15;                // gallery axis: its apex stays 0.15 above the slab
 pot_inlet_z   = cap_height + pot_inlet_d/2*sqrt(2) + 0.1;
-pot_vent_z    = pot_top_z - pot_vent_d/2 - 0.05;                             // witness vents at the top of their wells
+pot_vent_z    = pot_top_z - pot_vent_d/2 - 0.05;                             // the two vents at the top of the front wells
 pot_electrode_r = electrode_diameter/2 + pot_electrode_gap;
 pot_dam_r     = electrode_diameter/2 + pot_dam_clearance;                    // vstay / vstay2 round dam
 pot_dam_shift = sqrt(2)/2*(v3_electrode_range[1] - electrode_diameter);       // 0.141: the largest electrode's centre, out from rod_offset
@@ -622,65 +617,56 @@ module dam2d_v3() difference() {
 assert(seal!="potted" || electrode_mount!="vstay" || pot_top_z < vstay_low_z - v_pad_length/2, "potting wells reach the lower V pads");
 assert(seal!="potted" || electrode_mount!="vstay2" || pot_dam_top_z < bar_floor_z, "potting dam reaches the bar channel");
 assert(seal!="potted" || pot_gallery_z + pot_gallery_d/2 < pot_top_z, "gallery taller than the wells");
-pot_xfeed_z = cap_height + pot_xfeed_d/2*sqrt(2) + 0.15;
-assert(seal!="potted" || pot_xfeed_z + pot_xfeed_d/2 <= pot_top_z, "cross-feed taller than the wells");
 v2_cavity_z0 = (seal=="potted") ? ((electrode_mount=="vstay3") ? pot_dam_z0 : pot_dam_top_z - epsilon) : ceiling_z - epsilon;
                 // V from the septum up; potted: vstay3 from the dam's foot (the dam is the bottom pad's first 3 mm), others above it
 v3_cut_z0    = (seal=="potted") ? pot_dam_top_z - epsilon : v2_cavity_z0;   // vstay3: the full cavity cut starts above the dam
-// Feed and vent layout (2D, z = pot_gallery_z / pot_vent_z). Feeds: [owner well, a, b, d] (owner -1 = the shared pool and
-// inlet); vents: [owner well, start, heading deg]. Wells: 0,1 = electrodes (+x, -x); 2.. = needle wells (guide_pts order).
+// Chain layout (2D). Wells: 0,1 = electrodes (+x, -x); 2.. = needle wells (guide_pts order). Per side s (+1 / -1):
+//   inlet fork J -> P (pot_branch_lead before the rear well, on the rear-well/electrode line) -> rear well R -> electrode E
+//   (in on the R-E line, out at the opposite point X) -> front well F -> vent (out of F opposite its entry, into the window)
 pot_wells = concat([for (s=[1,-1]) [[s*rod_offset, 0], pot_electrode_r]],
                    [for (p=guide_pts()) [p, pot_needle_well/2]]);
-pot_pool_hx  = rod_offset - pot_electrode_r + pot_pool_x;                     // 1.7: pool half-length along X
-pot_pool_y   = -1.6;                                                          // pool: y = pot_pool_y..0, full width (no feather edge)
-// outside radius of the cap body at angle a (deg): the flange (poka-yoke) pushes it out over flange_arc round flange_angle
 function body_r(a) = cap_outer_diameter/2 + ((abs(((a - flange_angle + 540) % 360) - 180) <= flange_arc/2) ? flange_push : 0);
-pot_inlet_out = body_r(270);                                                  // inlet mouth (rear)
-pot_inlet_y1  = -(pot_inlet_out - pot_inlet_seat);                           // the needle's shoulder
-pot_rear     = [for (i=[0:len(guide_pts())-1]) if (guide_pts()[i][1] < 0) i];
-pot_front    = [for (i=[0:len(guide_pts())-1]) if (guide_pts()[i][1] > 0) i];
-pot_rear_y   = len(pot_rear) > 0 ? guide_pts()[pot_rear[0]][1] : -port_ring_radius;
 function pot_unit(v) = v / norm(v);
-pot_feeds = concat(
-  [[-1, [0, pot_pool_y], [0, pot_inlet_y1], pot_gallery_d]],                                               // inlet, past the shoulder
-  [[-1, [0, pot_inlet_y1], [0, -(pot_inlet_out + 2)], pot_inlet_d]],                                        // inlet, needle seat
-  [for (i=pot_rear) [2+i, [0, pot_rear_y], guide_pts()[i], pot_xfeed_d]],                                   // rear cross-feed
-  [for (i=pot_front) let(p=guide_pts()[i], c=[sign(p[0])*rod_offset, 0])
-     [2+i, c + (pot_electrode_r - 0.5)*pot_unit(p - c), p, pot_gallery_d]]);                                    // front links
-pot_vents = concat(
-  [for (k=[0,1]) let(s = k==0 ? 1 : -1) [k, [s*(rod_offset + pot_electrode_r - 0.6), 0], k==0 ? 0 : 180]],
-  [for (i=[0:len(guide_pts())-1]) let(p=guide_pts()[i], a=atan2(p[1],p[0]))
-     [2+i, p, p[1] > 0 ? a - sign(p[0])*pot_vent_front_turn : (p[0] > 0 ? 0 : 180)]]);   // rear: straight out sideways
-pot_vent_len = cap_outer_diameter/2 + flange_push + 2;                         // out past any outside face (the flange included)
-function pot_vent_inset() = (pot_vent_z - cap_height) * (cap_outer_diameter/2 - rod_column_radius - rod_offset) / funnel_height;
-                                                                               // the funnel's inward lean at the vent height (about 0.4 mm)
-function vent_end(v) = v[1] + pot_vent_len*[cos(v[2]), sin(v[2])];
+pot_inlet_out = body_r(270);                                                  // inlet mouth (rear), wherever the flange is
+pot_fork      = [0, -(pot_inlet_out - pot_inlet_seat)];                        // J: end of the needle seat, where it splits
+function pot_well_idx(p) = [for (i=[0:len(guide_pts())-1]) if (norm(guide_pts()[i] - p) < 1e-6) i][0];
+function pot_side(s) = let(
+  R = [for (p=guide_pts()) if (p[1] < 0 && sign(p[0]) == s) p][0],
+  F = [for (p=guide_pts()) if (p[1] > 0 && sign(p[0]) == s) p][0],
+  E = [s*rod_offset, 0],
+  u = pot_unit(E - R),                                                         // R -> E direction
+  P = R - (pot_needle_well/2 + pot_branch_lead)*u,                             // in to R along u, so in and out are opposite
+  X = E + pot_electrode_r*u,                                                   // out of E opposite where it came in
+  w = pot_unit(F - X),                                                         // X -> F: F's entry direction
+  V = F + (pot_needle_well/2)*w                                                // F's exit point, opposite its entry
+) [R, F, E, P, X, w, V];
+// links: [well it leaves (-1 = the inlet fork), well it enters, a, b]
+pot_links = [for (s=[1,-1]) let(q=pot_side(s), r=2+pot_well_idx(q[0]), f=2+pot_well_idx(q[1]), e=(s>0) ? 0 : 1)
+  each [[-1, r, pot_fork, q[3]], [-1, r, q[3], q[0]], [r, e, q[0], q[2]], [e, f, q[4], q[1]]]];
+// vents: [well, start, heading deg, length]: from F's centre along w, so out of F opposite where it came in
+pot_vents = [for (s=[1,-1]) let(q=pot_side(s)) [2+pot_well_idx(q[1]), q[1], atan2(q[5][1], q[5][0]), pot_vent_len]];
 // 2D distances: point to segment, segment to segment (segments that cross are 0)
 function pseg(p, a, b) = let(ab=b-a, t=max(0, min(1, ((p-a)*ab)/max(1e-9, ab*ab)))) norm(p - (a + t*ab));
 function crs(o, a, b) = (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
 function sseg(a, b, c, d) = (crs(a,b,c)*crs(a,b,d) < 0 && crs(c,d,a)*crs(c,d,b) < 0) ? 0
   : min(pseg(a,c,d), pseg(b,c,d), pseg(c,a,b), pseg(d,a,b));
-// solid wall from each vent to every well but its own, to every feed not into its own well, and to every other vent
-// (vents and feeds are at different heights but overlap in Z, so the 2D gaps are what count)
+function vent_end(v) = v[1] + v[3]*[cos(v[2]), sin(v[2])];
+// walls: each link to every well it neither leaves nor enters; links of the two sides to each other (past the fork); each
+// vent to every well but its own and to every link not into its own well
+pot_link_well_gap = min([for (l=pot_links, w=[0:len(pot_wells)-1]) if (w != l[0] && w != l[1])
+  pseg(pot_wells[w][0], l[2], l[3]) - pot_wells[w][1] - pot_gallery_d/2]);
+pot_link_link_gap = min([for (i=[1:3], j=[5:7]) sseg(pot_links[i][2], pot_links[i][3], pot_links[j][2], pot_links[j][3]) - pot_gallery_d]);   // the two sides, past the fork
 pot_vent_well_gap = min([for (v=pot_vents, w=[0:len(pot_wells)-1]) if (w != v[0])
   pseg(pot_wells[w][0], v[1], vent_end(v)) - pot_wells[w][1] - pot_vent_d/2]);
-pot_vent_feed_gap = min([for (v=pot_vents, f=pot_feeds) if (f[0] != v[0])
-  sseg(v[1], vent_end(v), f[1], f[2]) - pot_vent_d/2 - f[3]/2]);
-pot_vent_vent_gap = min([for (i=[0:len(pot_vents)-1], j=[0:len(pot_vents)-1]) if (i < j)
-  sseg(pot_vents[i][1], vent_end(pot_vents[i]), pot_vents[j][1], vent_end(pot_vents[j])) - pot_vent_d]);
-// and each feed from every well it neither feeds nor starts in (the inlet and pool feed both electrode wells; a front link
-// starts in its electrode well)
-pot_feed_src = function(f) f[0] == -1 ? [0,1] : (f[1][1] > 0 ? [f[1][0] > 0 ? 0 : 1] : []);   // the wells a feed starts in
-pot_feed_well_gap = min([for (f=pot_feeds, w=[0:len(pot_wells)-1]) if (w != f[0] && len(search(w, pot_feed_src(f))) == 0)
-  pseg(pot_wells[w][0], f[1], f[2]) - pot_wells[w][1] - f[3]/2]);
+pot_vent_link_gap = min([for (v=pot_vents, l=pot_links) if (l[1] != v[0])
+  sseg(v[1], vent_end(v), l[2], l[3]) - pot_vent_d/2 - pot_gallery_d/2]);
+assert(seal!="potted" || pot_link_well_gap >= min_wall, str("a link passes ", pot_link_well_gap, " mm from a well it does not join (min_wall ", min_wall, ")"));
+assert(seal!="potted" || pot_link_link_gap >= min_wall, str("the two branches come ", pot_link_link_gap, " mm apart (min_wall ", min_wall, ")"));
 assert(seal!="potted" || pot_vent_well_gap >= min_wall, str("a vent passes ", pot_vent_well_gap, " mm from another well (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_vent_feed_gap >= min_wall, str("a vent passes ", pot_vent_feed_gap, " mm from a feed (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_vent_vent_gap >= min_wall, str("two vents are ", pot_vent_vent_gap, " mm apart (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_feed_well_gap >= min_wall, str("a feed passes ", pot_feed_well_gap, " mm from a well it does not feed (min_wall ", min_wall, ")"));
-assert(seal!="potted" || pot_vent_z - pot_vent_d/2 > cap_height, "vents dip into the cap top");
-assert(seal!="potted" || pot_inlet_y1 < pot_rear_y - pot_xfeed_d/2 - 1.0, "inlet: the needle seat reaches the rear cross-feed");
-if (seal=="potted") echo(str("silicone channels: ", len(pot_feeds), " feeds, ", len(pot_vents), " round vents (", pot_vent_d,
-  " mm); min wall vent-well ", pot_vent_well_gap, ", vent-feed ", pot_vent_feed_gap, ", vent-vent ", pot_vent_vent_gap, ", feed-well ", pot_feed_well_gap));
+assert(seal!="potted" || pot_vent_link_gap >= min_wall, str("a vent passes ", pot_vent_link_gap, " mm from a link (min_wall ", min_wall, ")"));
+assert(seal!="potted" || pot_fork[1] < -(port_ring_radius + pot_needle_well/2 + 1.0), "inlet: the needle seat reaches the rear needle wells");
+if (seal=="potted") echo(str("silicone channels (series): ", len(pot_links), " links, ", len(pot_vents), " round vents (", pot_vent_d,
+  " mm); min wall link-well ", pot_link_well_gap, ", link-link ", pot_link_link_gap, ", vent-well ", pot_vent_well_gap, ", vent-link ", pot_vent_link_gap));
 module pot_needle_wells2d() for (p=guide_pts()) difference() {
   translate(p) circle(d=pot_needle_well, $fn=40);
   offset(r=min_wall) openings2d();                     // front wells: min_wall from the septum window
@@ -698,28 +684,16 @@ module potting_cuts() if (seal=="potted") {
   if (electrode_mount=="vstay3") translate([0,0,pot_dam_z0-epsilon]) linear_extrude(pot_dam_top_z-pot_dam_z0+epsilon) dam2d_v3();   // V dam
   translate([0,0,ceiling_z-epsilon]) linear_extrude(pot_top_z-ceiling_z+epsilon) pot_needle_wells2d();
   for (p=guide_pts()) translate([p[0],p[1],pot_top_z-epsilon]) cylinder(r1=pot_needle_well/2, r2=port_diameter/2, h=(pot_needle_well-port_diameter)/2+epsilon, $fn=40);
-  // pool on the spine: full width into both electrode wells' inner sides, from y = 0 back to where the inlet arrives
-  hull() for (y=[0, pot_pool_y]) pot_run([-pot_pool_hx, y], pot_gallery_z, 0, pot_gallery_d, 2*pot_pool_hx);
-  // inlet (rear, along the spine): needle seat, shoulder, then gallery size to the pool; 45deg lead-in at the mouth
-  pot_seg(pot_feeds[0][1], pot_feeds[0][2], pot_gallery_z, pot_gallery_d);
-  pot_seg(pot_feeds[1][1], pot_feeds[1][2], pot_inlet_z, pot_inlet_d);
+  // inlet: the needle seat from the rear mouth to the fork, with a 45deg lead-in for the needle
+  pot_seg(pot_fork, [0, -(pot_inlet_out + 2)], pot_inlet_z, pot_inlet_d);
   translate([0, -(pot_inlet_out - 1.0), pot_inlet_z]) rotate([90,0,0]) cylinder(d1=pot_inlet_d, d2=pot_inlet_d+2*3, h=3, $fn=32);
-  for (f=pot_feeds) if (f[0] >= 0) pot_seg(f[1], f[2], (f[3] == pot_xfeed_d) ? pot_xfeed_z : pot_gallery_z, f[3]);
-  // round vents, from each well's last-to-fill side straight out: a pot_vent_neck neck the whole way, and the pot_vent_d
-  // needle seat for the outer pot_vent_seat (everything within that of the cap's outside at the vent height)
+  // the two series chains
+  for (l=pot_links) pot_seg(l[2], l[3], pot_gallery_z, pot_gallery_d);
   pot_vent_cuts();
 }
-// the vents; grow > 0 thickens them by that much all round (render/check-walls.scad: vents against the septum window)
-module pot_vent_cuts(grow=0) {
-  for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_neck+2*grow, h=pot_vent_len, $fn=24);
-  intersection() {
-    for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_d+2*grow, h=pot_vent_len, $fn=32);
-    translate([0,0,pot_vent_z - pot_vent_d - grow]) linear_extrude(2*(pot_vent_d + grow)) difference() {
-      square(4*cap_outer_diameter, center=true);
-      offset(r=-(pot_vent_seat + pot_vent_inset())) body2d();
-    }
-  }
-}
+// the two small round vents (grow > 0 thickens them: render/check-walls.scad)
+module pot_vent_cuts(grow=0)
+  for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_d+2*grow, h=v[3], $fn=24);
 // the silicone, for renders: the potting cavities less the electrodes and needles in them
 module potting_volume() if (seal=="potted") difference() {
   intersection() {
