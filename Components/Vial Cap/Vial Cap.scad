@@ -23,11 +23,11 @@ part       = "all";        // "all" | "cap" | "column" | "gasket"
 port_style = "ports";      // "ports" | "open"
 connector  = "banana";     // how each electrode's lead is connected (vstay3), all turned by hand:
                            //   "banana" (CURRENT, 11 Dec): Electro-PJP 229-4 2 mm socket; its M3 stud is the thumb screw, the lead plugs in
-                           //   "fork"   : DIN 464 M3 thumb screw clamping an insulated fork terminal, sized for Gerrit's Toolstation 93054
+                           //   "fork"   : DIN 464 M3 thumb screw clamping an insulated fork terminal, sized for the Toolstation 93054
                            //              (PLFK1537R, red, 1.5 x 3.7 mm), dropped in from the top through the lead guide
-                           //   "ring"   : AEP0.2 as Gerrit built it: DIN 464 thumb screw through an M3 ring terminal (no lead guide)
+                           //   "ring"   : AEP0.2 as originally built: DIN 464 thumb screw through an M3 ring terminal (no lead guide)
 silicone_channels = true;  // true: silicone potting channels (injection port, feeds, wells, round vents); false: septum gasket only
-show_bought_parts = false; // true: draw the parts that are not printed (septum, PJP / thumb screws + terminals, square nuts,
+show_bought_parts = true;  // true: draw the parts that are not printed (septum, PJP / thumb screws + terminals, square nuts,
                            // electrodes, needles) as simple shapes in the "assembled", "exploded" and "section" views
 seal       = silicone_channels ? "potted" : "gasket";   // "gasket" | "oring" | "potted" (set directly to override) - oring reproduces the original O-ring grooves;
                            // potted (DRAFT) = gasket + silicone potting round every electrode and needle above the septum,
@@ -83,7 +83,7 @@ rods      = 2;       // number of rods (0 or 2; the top-stop column is built for
 v3_electrode_range = [5.8, 6.2];   // mm - the electrode OD range every fit is checked over (bores: rod_diameter = the top)
 rod_diameter            = v3_electrode_range[1];   // 6.2: the bores (cap friction bore, column bore) are sized for the
                              // LARGEST electrode; electrode_diameter (6.0) is the nominal one the V is built round
-num_ports         = 4;       // number of tube ports (auto-placed clear of the rods). 4 since 11 Dec (Martin): the spare 5th,
+num_ports         = 4;       // number of tube ports (auto-placed clear of the rods). 4 since 11 Dec: the spare 5th,
                              // rear-centre port is gone from every seal; 5 brings it back on the gasket/O-ring caps
 n_ports = (seal=="potted") ? min(num_ports, 4) : num_ports;   // potted: never a 5th (the injection port is there)
 port_diameter          = 2.2;     // port diameter (OD of the 75mm tubes)
@@ -113,7 +113,7 @@ insert_hole_diameter = 4.0;   // mm - hole for an M3 brass heat-set insert (CNC 
 insert_length        = 5.7;   // mm - insert length (hole is 0.5 deeper)
 thumb_head_clearance = 12;    // mm - knurled M3 thumb-screw head diameter (DIN 464 M3: 12) - sets how low the
                               //      lower screws can go and stay above the cap top
-screw_spacing        = 20;    // mm - lower to upper locating screw (Martin's spec: >= 20)
+screw_spacing        = 20;    // mm - lower to upper locating screw (spec: >= 20)
 top_skin             = 1.5;   // mm - material left above the upper insert hole
 spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each screw where it is proud of the face
 
