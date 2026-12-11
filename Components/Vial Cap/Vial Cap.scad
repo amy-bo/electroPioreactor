@@ -14,12 +14,11 @@
 //
 // Requires BOSL2.
 //
-// OUTSIDE FILLETS (V-stay 3): the 1.5 mm fillets on the outside's inside corners (outer_fillet) are too heavy to build
-// each time the file opens, so they are built once per connector by render/build-fillets.sh into
-// V-stay/fillets/<connector>.stl and imported (one node): F5 preview and F6 render both show them. If a parameter that
-// shapes them has changed since they were built, the file says so in the console (WARNING ... rebuild) and leaves them
-// out until render/build-fillets.sh is run again. outer_fillet_source = "build" builds them here instead (slow: for
-// build-fillets.sh only); "none" leaves them out.
+// SMOOTH OUTSIDE (V-stay 3, smooth_outside = true): from the cap rim to the top face the outside is one loft of convex
+// sections joined by hull()s, each section itself a hull of convex outlines (cap, band, neck, the port lid, the lead
+// guides), with rounded profiles where they meet. So it has no inside corners of its own: no grooves, steps or
+// re-entrant angles to shelter spores or hold condensate. Only the functional cuts (septum window, bores, V, nut
+// slots, socket / screw holes, silicone ports) leave edges. F5 and F6 both show it; it opens in seconds.
 // =====================================================================
 include <BOSL2/std.scad>
 include <BOSL2/threading.scad>
@@ -79,11 +78,9 @@ layer_height    = 0.16;         // mm - PC-CF print layer height, as sliced (0.2
 guides     = [1,2,3,4];    // ports to add a tube guide on (1-based port indices; [0] = none; e.g. [1] or [1,2,3])
 guide_height    = 3;            // mm - height of the guide section (above the cap for part="cap"; below the top-stop face otherwise)
 guide_wall_multiple = 2;        // guide clearance beyond a port hole, as a multiple of min_wall
-// V-stay 3 outside, for cleaning and sterilising (11 Dec): every port boss a dome, the band tapering back into the body
-// below as above, and every non-functional inside corner on the outside rounded
-outer_fillet    = 1.5;          // mm - fillet radius on the outside's inside corners (0 = sharp, as before)
-outer_fillet_dz = 0.25;         // mm - the fillets are built in layers this tall (the ball is sampled every 2 layers)
-outer_fillet_source = "none";       // "prebuilt" (import V-stay/fillets/<connector>.stl if it matches) | "build" | "none"
+smooth_outside  = true;         // V-stay 3: true = the outside is one smooth loft with no inside corners (see the top);
+                                //   false = the plain sharp geometry (funnel, band with 45deg tapers, domed port bosses)
+smooth_r        = 1.5;          // mm - least radius of every rounded join on the smooth outside (more where it fits)
 
 $fn = 72;
 epsilon = 0.05;               // small epsilon (mm): tiny overlap so coincident faces leave no zero-thickness slivers in CSG booleans
@@ -485,6 +482,24 @@ module tunnel_front() {
       translate([-tw, ceiling_window_radius-1, ceiling_z-0.2]) cube([2*tw, B/2, B/2]);
       translate([0,0,ceiling_z-0.2]) cylinder(r1=ceiling_window_radius-0.3, r2=ceiling_window_radius-0.3+B, h=B, $fn=140);
     }
+  } else if (so_on) {                        // smooth outside: the same convex slot with every inside corner rounded
+    // (smooth_r): each bounding plane pulled in by smooth_r, then grown back by a ball - the faces land where they were,
+    // the edges between them come out as smooth_r rounds. Its rear plane now stops just short of the tower keep-outs
+    // (the bite into them was the only non-convex part); the shaft's waist arcs still meet them.
+    r = smooth_r; k = side_wall_slope; sp = prow_floor_slope; z0 = ceiling_z - 3.2;
+    minkowski() {
+      intersection() {
+        multmatrix([[1,0,0,0],[0,1,0,0],[ sp,1,1, ceiling_z-ceiling_window_radius + r*sqrt(sp*sp+2)],[0,0,0,1]])
+          translate([-B/2,-B/2,0]) cube(B);
+        multmatrix([[1,0,0,0],[0,1,0,0],[-sp,1,1, ceiling_z-ceiling_window_radius + r*sqrt(sp*sp+2)],[0,0,0,1]])
+          translate([-B/2,-B/2,0]) cube(B);
+        for (m=[0,1]) mirror([m,0,0]) multmatrix([[1,0,1/k, px - r*sqrt(1+1/(k*k)) - ceiling_z/k],[0,1,0,0],[0,0,1,0],[0,0,0,1]])
+          translate([-B,-B/2,-B/2]) cube(B);
+        translate([-B/2, tower_front_y + 0.05 + r, z0 + r]) cube(B);
+        translate([0,0,z0 + r]) cylinder(r1=ceiling_window_radius - 3.3 + r - r*sqrt(2), r2=ceiling_window_radius - 3.3 + B + r - r*sqrt(2), h=B, $fn=140);
+      }
+      sphere(r=r, $fn=24);
+    }
   } else intersection() {                    // "sides" / "max": prow V with side relief
     // prow floor: z >= ceiling_z + (y-ceiling_window_radius) + prow_floor_slope*|x|  (one half-space per side of the V)
     multmatrix([[1,0,0,0],[0,1,0,0],[ prow_floor_slope,1,1, ceiling_z-ceiling_window_radius],[0,0,0,1]])
@@ -644,6 +659,12 @@ pot_wells = concat([for (s=[1,-1]) [[s*rod_offset, 0], pot_electrode_r]],
 function body_r(a) = cap_outer_diameter/2 + ((abs(((a - flange_angle + 540) % 360) - 180) <= flange_arc/2) ? flange_push : 0);
 function pot_unit(v) = v / norm(v);
 function funnel_slope() = (cap_outer_diameter/2 - rod_column_radius) / funnel_height;   // funnel: inward per mm up (rear and front)
+// how far the funnel's face stands in from the cap rim at the inlet height (plain funnel, or the smooth one: functions,
+// as the smooth outside's numbers come later in the file)
+function pot_funnel_inset(ang) = (electrode_mount=="vstay3" && smooth_outside && pieces==1)
+  ? (pot_inlet_z - cap_height) * (body_r(ang) - clamp_width/2)/(body_r(90) - clamp_width/2)   // the smooth funnel's straight run
+                                                                                    // is at ~45deg (so_sf, 0.98-1.0)
+  : (pot_inlet_z - cap_height)*funnel_slope();
 function pot_well_idx(p) = [for (i=[0:len(guide_pts())-1]) if (norm(guide_pts()[i] - p) < 1e-6) i][0];
 function pot_side(s) = let(
   R = [for (p=guide_pts()) if (p[1] < 0 && sign(p[0]) == s) p][0],
@@ -657,7 +678,7 @@ function pot_side(s) = let(
   // where it meets the cap's outside at the cap rim (t_rim) and the funnel face at the inlet height (t_out)
   b  = R*u, ang = atan2((R - 8*u)[1], (R - 8*u)[0]),
   t_rim = b + sqrt(b*b - R*R + pow(body_r(ang), 2)),
-  t_out = b + sqrt(b*b - R*R + pow(body_r(ang) - (pot_inlet_z - cap_height)*funnel_slope(), 2)),
+  t_out = b + sqrt(b*b - R*R + pow(body_r(ang) - pot_funnel_inset(ang), 2)),
   S  = R - (t_out - pot_inlet_seat)*u,                                         // the needle's shoulder
   M  = R - t_out*u                                                             // the mouth, on the funnel face
 ) [R, F, E, S, X, w, V, M, u, t_rim];
@@ -727,10 +748,7 @@ module potting_volume() if (seal=="potted") difference() {
     potting_cuts();
     union() {                                         // the holder's outside: cap top + funnel (vents and inlet stop at the surface)
       translate([0,0,ceiling_z-1]) linear_extrude(cap_height-ceiling_z+1) body2d();
-      intersection() {
-        hull() { translate([0,0,cap_height-0.05]) linear_extrude(0.1) body2d(); translate([0,0,join_z]) linear_extrude(0.1) rt_outline2d(); }
-        translate([0,0,cap_height-0.01]) linear_extrude(join_z-cap_height+1) body2d();
-      }
+      translate([0,0,-0.01]) holder_funnel();
     }
   }
   for (s=[-1,1]) translate([s*rod_offset,0,0]) cylinder(d=electrode_diameter, h=top_face_z+5, $fn=72);
@@ -792,8 +810,9 @@ module v3_guide_solid() translate([0,0,v3_guide_z0]) linear_extrude(top_face_z -
   translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide + 2*v3_guide_wall, v3_guide_width + 2*v3_guide_wall);
   translate([rod_offset,0]) guide_rr2d(0.1, v3_guide_width + 2*v3_guide_wall);      // web back into the column
 }
-module v3_guide_bore() translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2) {
-  translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);                 // tongue slot
+module v3_guide_bore() translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2)
+  offset(r=so_on ? v3_guide_slot/2 - 0.05 : 0, $fn=24) offset(delta=so_on ? -(v3_guide_slot/2 - 0.05) : 0) {   // smooth: no sharp
+  translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);                 // tongue slot   corners inside
   translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide, v3_barrel_od + 0.6);                           // barrel channel
 }
 module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
@@ -888,7 +907,7 @@ module guides_solid() {
 // port channels are bored through by holder1().
 function near_open(p) = let(og = concat(openings>=1 ? [90] : [], openings>=2 ? [270] : []))
   len(og)>0 && min([for(o=og) abs(((atan2(p[1],p[0])-o+540)%360)-180)]) <= 45;
-module guides_topstop() if (electrode_mount=="vstay3") guides_domes(); else {
+module guides_topstop() if (electrode_mount=="vstay3") { if (!so_on) guides_domes(); } else {
   pts = [for (g=selected_guides) guide_pts()[g-1]];
   if (len(pts) > 0) {
     gxw = guide_wall_multiple * min_wall;
@@ -980,7 +999,7 @@ module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode
 // the one before, and (thumb screw only) the lead guides
 module column_vstay3() color(color_column) difference() {
   union() {
-    column_vstay3_outer();
+    if (so_on) so_column(); else column_vstay3_outer();
     if (pieces==2) for (s=[-1,1]) translate([0,s*peg_offset,cap_height]) rotate([180,0,0]) cylinder(d=peg_diameter, h=peg_height);
   }
   vstay3_cuts(cap_height-epsilon);
@@ -1009,92 +1028,122 @@ function boss_rad(h) = boss_r*sqrt(max(0, 1 - pow(h/guide_height, 2)));
 module boss_dome() rotate_extrude($fn=48) polygon(concat([[0,0]],
   [for (i=[0:24]) let(h=guide_height*i/24) [boss_rad(h), -h]]));
 module guides_domes() for (g=selected_guides) let(p=guide_pts()[g-1]) translate([p[0],p[1],top_face_z]) boss_dome();
-// the holder's outside before any cut (vstay3): the fillets are taken from its slices
-module outer_solid_v3() {
-  linear_extrude(cap_height) body2d();
-  intersection() {
-    hull() { translate([0,0,cap_height-0.05]) linear_extrude(0.1) body2d(); translate([0,0,join_z]) linear_extrude(0.1) rt_outline2d(); }
-    translate([0,0,cap_height]) linear_extrude(join_z-cap_height+1) body2d();
-  }
-  column_vstay3_outer();
-  guides_domes();
-}
-// Fillets: a 3D morphological closing (a ball of radius outer_fillet rolled round the outside) of outer_solid_v3, built
-// from its slices outer_fillet_dz apart: dilate each slice by the ball's section at every neighbouring height, then
-// erode the same way. Each layer is the smaller of the closings at its bottom and top, so a layer never stands proud of
-// the exact surfaces it is unioned with. Convex edges and flat faces are unchanged; only inside corners fill.
-of_step = 2*outer_fillet_dz;                       // ball sampled this far apart: on the layer grid, so every slice,
-of_k = ceil(outer_fillet/of_step);                 // dilation and closing is reused by the layers around it (cached)
-function of_r(k) = sqrt(max(0, pow(outer_fillet,2) - pow(k*of_step,2)));
-// the slice of outer_solid_v3 at height z, in 2D (a slice of the hull of two parallel convex outlines A (t=0) and B (t=1)
-// is (1-t)A + tB, a Minkowski sum)
+// convex blend: the section of the hull of two parallel convex outlines A (t=0) and B (t=1) is (1-t)A + tB
 module of_blend(t) if (t <= 0.001) children(0); else if (t >= 0.999) children(1);
   else minkowski() { scale(1-t) children(0); scale(t) children(1); }
-module of_slice(z) {
-  if (z < cap_height) body2d();
-  if (z >= cap_height && z <= join_z) intersection() {
-    body2d();
-    of_blend((z - cap_height)/(join_z - cap_height)) { hull() body2d(); rt_outline2d(); }
-  }
-  if (z >= cap_height && z <= top_face_z) rt_outline2d();
-  if (z >= v3_band_z0 && z <= v3_band_z0 + v3_band_h) clampband2d_v3();
-  if (z > v3_band_z0 + v3_band_h && z <= v3_shoulder_z)
-    of_blend((z - v3_band_z0 - v3_band_h)/(v3_shoulder_z - v3_band_z0 - v3_band_h)) { clampband2d_v3(); rt_outline2d(); }
-  if (z >= v3_under_z && z < v3_band_z0)
-    of_blend((v3_band_z0 - z)/(v3_band_z0 - v3_under_z)) { clampband2d_v3(); rt_outline2d(); }
-  if (v3_lead_guide && z >= v3_guide_z0 && z <= top_face_z) for (m=[0,1]) mirror([m,0]) hull() {
-    translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide + 2*v3_guide_wall, v3_guide_width + 2*v3_guide_wall);
-    translate([rod_offset,0]) guide_rr2d(0.1, v3_guide_width + 2*v3_guide_wall);
-  }
-  if (z >= top_face_z - guide_height && z <= top_face_z) let(h=top_face_z - z)
-    for (g=selected_guides) let(p=guide_pts()[g-1]) translate(p)
-      circle(r=max(0.01, boss_rad(h)), $fn=48);
+
+// ---- smooth outside (vstay3, smooth_outside) ----------------------------------------------------------------------
+// plain-polygon twins of the 2D outlines the loft repeats at every knot (BOSL2 wraps circle()/square() in attachment
+// groups: ~10x the nodes over ~50 sections). Same vertices as the built-in circle()/square().
+function so_cpts(r, n=48) = [for (i=[0:n-1]) r*[cos(360*i/n), sin(360*i/n)]];
+module so_circ(r, n=48) polygon(so_cpts(r, n));
+module so_rect(wx, wy) polygon([[-wx/2,-wy/2],[wx/2,-wy/2],[wx/2,wy/2],[-wx/2,wy/2]]);
+module so_rt2d() hull() for (s=[-1,1]) translate([s*rod_offset,0]) so_circ(rod_column_radius);
+module so_band2d() offset(r=clamp_corner_radius) so_rect(2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius);
+module so_rr2d(wx, wy) offset(r=0.5, $fn=24) so_rect(max(wx-1,0.01), wy-1);
+// Every section is convex and every join between profiles is tangent, so the loft has no inside corners.
+// Profile helpers: excess e over the narrower outline at distance d from a vertical tangent point, rising first along a
+// circular arc of radius r (to 45deg) and then straight at slope sl (<= 1: printable top face down)
+function so_arc(d, r) = r - sqrt(max(0, r*r - d*d));
+function so_prof(d, E, r, sl) = d <= 0.7071*r ? so_arc(d, r) : min(E, 0.2929*r + sl*(d - 0.7071*r));
+// FUNNEL: cap rim (hull of the cap outline) to the band, reached with a vertical tangent at the band's foot. Largest
+// radius that keeps every part of it at 45deg or steeper: E_f in V_f (asserted)
+so_Ef = body_r(90) - clamp_width/2;                              // y: cap rim to band face (8.86)
+so_zf = max(v3_band_z0, cap_height + so_Ef + 0.4142*smooth_r/0.98 + 0.01);   // the funnel's top: the band's foot, or a little up the band
+so_Vf = so_zf - cap_height;                                      // the band where a short funnel would be steeper than 45deg
+so_Rf = min(2.5, max(0, (so_Vf - so_Ef)/(0.7071 - 0.2929)) * 0.98);
+so_sf = (so_Ef - 0.2929*so_Rf) / (so_Vf - 0.7071*so_Rf);
+function so_tf(z) = 1 - so_prof(so_zf - z, so_Ef, so_Rf, so_sf)/so_Ef;   // 0 at the cap rim, 1 at the band
+// SHOULDER (no lead guide): band top to the neck, 45deg, joining the neck along an arc of smooth_r (it may run past the
+// top face on the taller thumb-screw band: then the top face is simply wider and there is no join)
+so_Es = v3_face_x - (rod_offset + rod_column_radius);
+so_band_top = v3_band_z0 + v3_band_h;
+so_ds = so_Es - 0.2929*smooth_r + 0.7071*smooth_r;               // band top to where the shoulder meets the neck
+function so_ts(z) = let(d=z - so_band_top) d <= 0 ? 0 : d >= so_ds ? 1
+  : 1 - (d <= so_ds - 0.7071*smooth_r ? (so_Es - d) : so_arc(so_ds - d, smooth_r))/so_Es;
+// PORT LID: one convex lid round all the needle ports (no separate bosses, so no grooves between them), the hull of the
+// neck and a guide_wall_multiple x min_wall collar round each port at the top face, easing into the neck over so_Dl
+// (smoothstep: convex at the top face, concave into the neck with a radius of so_Dl^2/(6E) >= smooth_r, asserted)
+module so_lid0() hull() { so_rt2d(); for (g=selected_guides) translate(guide_pts()[g-1]) so_circ(boss_r); }
+so_El = max([for (g=selected_guides) norm(guide_pts()[g-1]) + boss_r]) - rod_column_radius;   // largest lid overhang
+so_Dl = max(guide_height, sqrt(6*so_El*smooth_r) + 0.2);
+function so_tl(z) = let(u=max(0, min(1, (top_face_z - z)/so_Dl))) u*u*(3 - 2*u);   // 0 at the top face, 1 at so_Dl below
+// LEAD GUIDE (supported-fork): the band runs straight up to the guide, the guide sleeves stand out from it at the top,
+// and the corner under each sleeve (sleeve underside into the band face) is a smooth_r fillet
+so_guide = v3_lead_guide;
+so_gw = max(v3_guide_width + 2*v3_guide_wall, clamp_width);    // sleeve width: as the band's, so its faces run on flush
+module so_guide2d() for (m=[0,1]) mirror([m,0]) hull() {
+  translate([v3_tongue_x,0]) so_rr2d(v3_guide_wide + 2*v3_guide_wall, so_gw);
+  translate([rod_offset,0]) so_rr2d(0.1, so_gw);
 }
-module of_dilate(z) union() for (k=[-of_k:of_k]) offset(r=of_r(k), $fn=24) of_slice(z + k*of_step);
-module of_close(z) intersection_for(k=[-of_k:of_k]) offset(r=-of_r(k), $fn=24) of_dilate(z + k*of_step);
-of_overlap = 0.5;   // mm - each fillet layer is a ring reaching this far into the body, so the imported fillets overlap it
-                    // (no faces shared with it: a clean mesh that CGAL accepts too)
-// built only where outer_solid_v3 has inside corners: round the band's lower taper (where it meets the funnel) and from
-// the band's top to the top face (shoulder into the neck, lead guides, bosses)
-of_zones = [[v3_under_z - outer_fillet, v3_band_z0], [v3_band_z0 + v3_band_h, top_face_z]];
-module outer_fillets_v3() for (zz=of_zones) let(n=ceil((zz[1]-zz[0])/outer_fillet_dz)) for (i=[0:n-1])
-  let(z=zz[0] + i*outer_fillet_dz, z1=min(z + outer_fillet_dz, zz[1]))
-  translate([0,0,z]) linear_extrude(z1 - z) intersection() {
-    difference() {                                                                    // a ring: overlaps the body by of_overlap
-      intersection() { of_close(z); of_close(z1); }
-      offset(r=-of_overlap, $fn=24) intersection() { of_slice(z); of_slice(z1); }
-    }
-    offset(r=of_overlap + 0.3, $fn=24) difference() {                                 // ...kept only round the fillets themselves
-      intersection() { of_close(z); of_close(z1); }
-      offset(delta=0.02) intersection() { of_slice(z); of_slice(z1); }
-    }
+// the fillet under the sleeves: the band's outline, widened by w (0 at the fillet's foot, smooth_r at the sleeve)
+module so_guide_fillet2d(z) let(w=smooth_r - so_arc(z - (v3_guide_z0 - smooth_r), smooth_r))
+  offset(r=clamp_corner_radius) so_rect(2*(v3_face_x + w) - 2*clamp_corner_radius, clamp_width - 2*clamp_corner_radius);
+// the section at height z (convex): up = true takes the outline just above a step (the guide sleeves' underside)
+module so_section(z, up=false) hull() {
+  if (z <= so_zf) of_blend(so_tf(z)) { hull() body2d(); so_band2d(); }
+  if (z >= v3_band_z0 && z <= so_band_top) so_band2d();
+  if (z >= so_band_top) {
+    if (so_guide) { if (z < v3_guide_z0 || (z == v3_guide_z0 && !up)) so_band2d(); }
+    else of_blend(so_ts(z)) { so_band2d(); so_rt2d(); }
   }
-// what the prebuilt fillets were built from: every number that shapes them (render/build-fillets.sh records it)
-// (numbers only, rounded to 0.001 mm, so every OpenSCAD version prints the same key)
-function of_rnd(v) = is_list(v) ? [for (e=v) of_rnd(e)] : is_bool(v) ? (v ? 1 : 0) : round(v*1000)/1000;
-function of_key() = str(of_rnd([cap_outer_diameter, cap_height, flange_angle, flange_arc, flange_push, tab_fillet_radius,
-  rod_offset, rod_column_radius, join_z, top_face_z, clamp_width, clamp_corner_radius, v3_face_x, v3_band_z0, v3_band_h,
-  v3_shoulder_z, v3_under_z, v3_lead_guide, v3_lead_guide ? [v3_guide_z0, v3_tongue_x, v3_guide_wide, v3_guide_width, v3_guide_wall] : 0,
-  selected_guides, guide_pts(), guide_height, boss_r, outer_fillet, outer_fillet_dz, of_overlap, openings, opening_style=="fan", port_style=="ports",
-  [wedge=="max", wedge=="front", wedge=="sides"]]));
-include <V-stay/fillets/fillet-keys.scad>
-of_file  = str("V-stay/fillets/", connector, ".off");   // OFF, not STL: STL's single precision breaks CGAL (F6 on 2021.01)
-function of_match() = [for (k=fillet_keys) if (k[0]==connector) k[1]][0] == of_key();   // a function: of_key() uses join_z (below)
-// the fillets in the holder (rings that overlap the body by of_overlap)
-module outer_fillets() if (electrode_mount=="vstay3" && outer_fillet > 0) {
-  if (outer_fillet_source=="prebuilt") {
-    if (of_match()) import(of_file, convexity=6);
-    else echo(str("WARNING: outside fillets left out: ", of_file, " was built for other parameters; run render/build-fillets.sh"));
-  } else if (outer_fillet_source=="build") outer_fillets_added();
+  if (z >= v3_band_z0) so_rt2d();
+  if (z >= top_face_z - so_Dl) of_blend(so_tl(z)) { so_lid0(); so_rt2d(); }
+  if (so_guide && z >= v3_guide_z0 - smooth_r && (z < v3_guide_z0 || (z == v3_guide_z0 && !up))) so_guide_fillet2d(z);
+  if (so_guide && (z > v3_guide_z0 || (z == v3_guide_z0 && up))) so_guide2d();
 }
-module outer_fillets_added() outer_fillets_kept();
-// fillets only where they keep no function from working: nothing outboard of the band faces (sockets, screw heads, the
-// fork's path down the lead guide), nothing in the septum window and its tunnel
-module outer_fillets_kept() difference() {
-  outer_fillets_v3();
-  for (m=[0,1]) mirror([m,0,0]) translate([v3_face_x - epsilon, -50, -1]) cube([50, 100, 100]);
-  holder_window_cuts();
+// the same section above the funnel as ONE polygon, from its support function: every part of it is the hull of a set
+// of circles [x, y, r] or a blend of two such hulls, so the outline point in direction d is the farthest part's own
+// farthest point. 144 directions; one polygon per knot instead of a tree of 2D modules (keeps the node count down).
+function so_cs_rt() = [for (s=[-1,1]) [s*rod_offset, 0, rod_column_radius]];
+function so_cs_band(w=0) = [for (sx=[-1,1], sy=[-1,1]) [sx*(v3_face_x + w - clamp_corner_radius), sy*(clamp_width/2 - clamp_corner_radius), clamp_corner_radius]];
+function so_cs_lid() = concat(so_cs_rt(), [for (g=selected_guides) let(q=guide_pts()[g-1]) [q[0], q[1], boss_r]]);
+function so_cs_rr(cx, wx, wy) = [for (sx=[-1,1], sy=[-1,1]) [cx + sx*max(wx-1,0.01)/2, sy*(wy-1)/2, 0.5]];
+function so_cs_guide() = [for (m=[-1,1], c=concat(so_cs_rr(v3_tongue_x, v3_guide_wide + 2*v3_guide_wall, so_gw), so_cs_rr(rod_offset, 0.1, so_gw))) [m*c[0], c[1], c[2]]];
+function so_h(S, d) = max([for (c=S) c[0]*d[0] + c[1]*d[1] + c[2]]);
+function so_p(S, d) = let(v=[for (c=S) c[0]*d[0] + c[1]*d[1] + c[2]], m=max(v), i=[for (j=[0:len(v)-1]) if (v[j] == m) j][0])
+  [S[i][0] + S[i][2]*d[0], S[i][1] + S[i][2]*d[1]];
+// parts: [A, B, t] = the blend (1-t)A + tB of two circle-set hulls
+function so_parts(z, up=false) = [
+  if (z <= so_band_top || (so_guide && (z < v3_guide_z0 || (z == v3_guide_z0 && !up)))) [so_cs_band(), so_cs_band(), 0],
+  if (z >= so_band_top && !so_guide) [so_cs_band(), so_cs_rt(), so_ts(z)],
+  [so_cs_rt(), so_cs_rt(), 0],
+  if (z >= top_face_z - so_Dl) [so_cs_lid(), so_cs_rt(), so_tl(z)],
+  if (so_guide && z >= v3_guide_z0 - smooth_r && (z < v3_guide_z0 || (z == v3_guide_z0 && !up)))
+    let(w=smooth_r - so_arc(z - (v3_guide_z0 - smooth_r), smooth_r)) [so_cs_band(w), so_cs_band(w), 0],
+  if (so_guide && (z > v3_guide_z0 || (z == v3_guide_z0 && up))) [so_cs_guide(), so_cs_guide(), 0]
+];
+function so_pts(z, up=false, n=144) = let(P=so_parts(z, up)) [for (k=[0:n-1]) let(d=[cos(360*k/n), sin(360*k/n)],
+  v=[for (q=P) (1-q[2])*so_h(q[0], d) + q[2]*so_h(q[1], d)], m=max(v), i=[for (j=[0:len(v)-1]) if (v[j] == m) j][0], q=P[i])
+  (1-q[2])*so_p(q[0], d) + q[2]*so_p(q[1], d)];
+// knots: straight runs need only their ends (a hull of two sections is exact where the blend is linear in z)
+function so_seq(a, b, n) = [for (i=[0:n]) a + (b - a)*i/n];
+so_knots_f = concat([cap_height], so_seq(so_zf - 0.7071*so_Rf, so_zf, 6));
+so_knots_u = so_guide
+  ? concat([so_zf, so_band_top], so_seq(v3_guide_z0 - smooth_r, v3_guide_z0, 5), [top_face_z])
+  : concat([so_zf, so_band_top, min(top_face_z, so_band_top + so_ds - 0.7071*smooth_r)],
+           so_seq(min(top_face_z, so_band_top + so_ds - 0.7071*smooth_r), min(top_face_z, so_band_top + so_ds), 5), [top_face_z]);
+function so_sort(v) = len(v) <= 1 ? v : let(p=v[0]) concat(so_sort([for (x=v) if (x < p) x]), [p], so_sort([for (x=v) if (x > p) x]));
+so_knots_l = so_seq(top_face_z - so_Dl, top_face_z, 10);
+so_kn_up = so_sort(concat([for (k=so_knots_u) if (k >= so_zf) k], [for (k=so_knots_l) if (k > so_zf) k]));
+// a hull between two sections, dz apart
+module so_seg(z0, z1, up0=false) hull() {
+  translate([0,0,z0]) linear_extrude(0.001) if (z0 >= so_zf - 1e-9) polygon(so_pts(z0, up0)); else so_section(z0, up0);
+  translate([0,0,z1-0.001]) linear_extrude(0.001) if (z1 >= so_zf - 1e-9) polygon(so_pts(z1)); else so_section(z1);
 }
+// the funnel (cap rim to the band's foot), clipped to the cap's own outline on the flange side, as the plain funnel is
+module so_funnel() intersection() {
+  union() for (i=[0:len(so_knots_f)-2]) so_seg(so_knots_f[i], so_knots_f[i+1]);
+  translate([0,0,cap_height-1]) linear_extrude(so_zf - cap_height + 2) union() { body2d(); translate([0,-50]) square(100); }
+}
+// the column above the band's foot: band, shoulder or lead guides, neck and port lid
+module so_column() union() for (i=[0:len(so_kn_up)-2]) if (so_kn_up[i+1] - so_kn_up[i] > 0.0005)
+  so_seg(so_kn_up[i], so_kn_up[i+1], so_guide && abs(so_kn_up[i] - v3_guide_z0) < 1e-6);
+so_on = (electrode_mount=="vstay3" && smooth_outside && pieces==1);
+assert(!so_on || so_sf <= 1.0001, str("smooth funnel steeper than 45deg needs more height: slope ", so_sf));
+assert(!so_on || so_Dl*so_Dl/(6*so_El) >= smooth_r - 1e-6, "port lid: its join into the neck is tighter than smooth_r");
+if (so_on) echo(str("smooth outside: funnel join radius ", so_Rf, " (slope ", so_sf, "), shoulder join ", so_guide ? "none (lead guide)" : smooth_r,
+  ", lid ", so_Dl, " mm deep (join radius ", so_Dl*so_Dl/(6*so_El), "), ", len(so_knots_f) - 1 + len(so_kn_up) - 1, " loft segments"));
 // V-stay column: the top-stop rounded rectangle runs the FULL column height (vertical walls only),
 // giving a flat face each side for the three screws and a stiff spine between the electrodes
 module column_vstay() color(color_column) difference() {
@@ -1165,6 +1214,15 @@ module ports2d() {
     }
 }
 
+// the funnel: smooth (vstay3, smooth_outside) or the plain hull, cap rim (+poka-yoke) -> racetrack, clipped to the
+// cap/poka-yoke footprint extruded straight up, so the hull can't bulge out past the flange join
+module holder_funnel() if (so_on) so_funnel(); else intersection() {
+  hull() {
+    translate([0,0,cap_height-0.05]) linear_extrude(0.1) body2d();
+    translate([0,0,join_z])     linear_extrude(0.1) rt_outline2d();
+  }
+  translate([0,0,cap_height]) linear_extrude(join_z-cap_height+1) body2d();
+}
 // (2) of holder1: the gasket-access openings
 module holder_window_cuts() {
   if (port_style=="ports") {
@@ -1181,13 +1239,7 @@ module holder1() {
           // solid funnel: cap rim (+poka-yoke) -> racetrack, then clipped to the cap/poka-yoke
           // footprint extruded straight up, so the hull can't bulge out past the flange join
           // (removes the overhang above where the poka-yoke meets the round cap).
-          color(color_column) intersection() {
-            hull() {
-              translate([0,0,cap_height-0.05]) linear_extrude(0.1) body2d();
-              translate([0,0,join_z])     linear_extrude(0.1) rt_outline2d();
-            }
-            translate([0,0,cap_height]) linear_extrude(join_z-cap_height+1) body2d();
-          }
+          color(color_column) holder_funnel();
         }
         // (1) the big 45deg V-wedge across the cap (wedge=="max" only), on top of the
         // prow cuts: apex line on the CAP SURFACE (x=0, z=cap_height), faces rising
@@ -1207,7 +1259,6 @@ module holder1() {
       }
       column();                                       // re-added whole: untouched by the wedge/openings
       color(color_column) guides_topstop();                 // added after the wedge cuts so the front ones survive
-      color(color_column) outer_fillets();
     }
     // (3) tube channels: full circles cut through EVERYTHING they cross (funnel, column
     // wall, clamp band, guides) so the bore stays round all the way down
