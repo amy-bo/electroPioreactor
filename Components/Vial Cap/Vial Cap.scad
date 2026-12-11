@@ -37,6 +37,10 @@ electrode_mount = "vstay3"; // "vstay3" | "vstay2" | "vstay" | "clamp" - how the
                            //          Stack, outside in: head, spade tongue, spring washer, flat washer (pressed into a pocket in
                            //          the band face), band wall, square nut, inner wall, electrode (flat tip). No wire slot.
                            //          v3_lead_guide: a sleeve above each screw that the spade is dropped down through.
+                           //          v3_fastener = "pjp229" (CURRENT, default; 11 Dec 2026): an Electro-PJP 229-4 2 mm banana socket
+                           //          replaces the thumb screw AND the wire terminal. Its M3 stud goes through a plain hole into the
+                           //          square nut and presses the electrode; the lead plugs straight into the socket. No washers, no
+                           //          spade, no lead guide: the band is just the hole and the nut slot. "thumbscrew" = the 10 Dec stack.
                            //   vstay2 (superseded 10 Dec): the AEP0.2 rocket shape and 37 mm column, one M3 thumb screw
                            //          per electrode as before, but the inner half of each journal bore is a flat 90deg V
                            //          running the full column height, and the screw presses a 3 x 20 mm stainless dowel pin
@@ -135,8 +139,30 @@ wire_slot_width = 1.8;   // mm - vstay2 only: a wire slot from the top face down
 
 // ---- V-stay 3: five contacts (electrode_mount == "vstay3") -------------
 // Uses electrode_diameter, v_flat_clearance, v_pad_length (8) and v_face_relief (0.3) from V-stay, the square nut from V-stay 2.
-v3_nut_outer_wall = 3.8;  // mm - wall between the square nut and the band face (the clamp load bears on it; 2.2 in V-stay 2 and AEP0.2).
-                          //      3.0 plus the 0.8 mm the band face moved out when the second flat washer went (see below).
+v3_fastener = "pjp229";   // "pjp229" (default, 11 Dec) | "thumbscrew" (10 Dec): what presses each electrode and takes the lead
+v3_pjp = (v3_fastener == "pjp229");
+// The square nut sits where it always has (9.925..11.925: 1.8 mm inner wall, as AEP0.2), so the wall outside it, which the
+// clamp load bears on, is v3_nut_outer_wall = band face - 11.925 (derived below): 3.8 mm with the thumb screw, 3.075 with
+// the PJP 229-4 (2.2 in V-stay 2 and AEP0.2).
+// PJP 229-4 (Electro-PJP datasheet 229-4.pdf, electro-pjp.com): 2 mm safety banana socket, M3 threaded stud terminal,
+// press-fit body. Dimensioned on the datasheet: 10 mm head, 2 mm head height, 8.5 mm body, 20 mm from the head top to the
+// base of the body, 8.3 mm M3 stud below that, 2 mm socket. Nothing else is dimensioned, so the render draws the body as an
+// 8.5 mm cylinder the full 20 mm. Supplied with two M3 hex nuts, not used here. Here the stud goes through the band into the
+// square nut and its end presses the electrode, so the socket is the thumb screw: turned by its 10 mm head and 8.5 mm body.
+// With the stud end on the electrode, the base of the body is 8.3 mm from the electrode surface whatever the band does, so
+// the band face is placed to leave pjp_min_gap between the band face and the base of the body on the SMALLEST electrode
+// (where the face is furthest from it): pjp_gap(d) = 1.0 / 1.1 / 1.2 mm on a 5.8 / 6.0 / 6.2 mm electrode. The base of the
+// body never touches the band, so all the clamp force goes into the electrode, and the stud passes right through the nut
+// (tip 2.0 mm past it). The spring washer of the thumb-screw stack only ever kept the spade lug tight under the head (it
+// was on the wrong side of the nut to keep pressure on the electrode); with the lead plugged into the socket there is
+// nothing to clamp, so it, the flat washer and the lead guide all go.
+pjp_stud_len  = 8.3;      // mm - datasheet: M3 stud below the body
+pjp_len       = 20;       // mm - datasheet: head top to the base of the body
+pjp_body_d    = 8.5;      // mm - datasheet
+pjp_head_d    = 10;       // mm - datasheet
+pjp_head_h    = 2;        // mm - datasheet
+pjp_socket_d  = 2;        // mm - datasheet (2 mm plug)
+pjp_min_gap   = 1.0;      // mm - band face to the base of the body on the smallest electrode (stud tolerance not published)
 // Screw and stack: DIN 464 M3 x 10 knurled thumb screw, flat tip. Stack under the head, outside in: spade tongue, spring
 // washer, ONE flat washer (ISO 7089 / DIN 125-A M3: 3.2 ID, 7.0 OD, 0.5 thick) pressed into a pocket in the band face, so it
 // cannot fall out or go on the wrong side of the spade (and, as on AEP0.2, stops the spring washer digging into the PC-CF).
@@ -155,8 +181,9 @@ v3_washer_od   = 7.0;     // mm - its nominal OD (ISO 7089 M3: 7.0, tolerance h1
 v3_pocket_d    = 6.9;     // mm - washer pocket in the band face: a light press on a 7.0 washer (PC-CF is stiff and brittle, so
                           //      0.1 mm, not more; horizontal holes also print a little small). Washers are sold as small as
                           //      6.64, so measure the batch and set this 0.1 under the measured OD.
-v3_band_h      = 8.6;     // mm - band height (AEP0.2: 8): 0.6 mm taller so the 6.9 mm washer pocket keeps 0.85 mm (2 strands) above and below;
-                          //      no taller, or the potted cap's shoulder (its screw is 2.1 mm higher) runs past the top face
+v3_band_h      = v3_pjp ? 8 : 8.6;   // mm - band height: AEP0.2's 8 for the PJP 229-4 (no pocket). Thumb screw: 8.6, so the 6.9 mm
+                          //      washer pocket keeps 0.85 mm (2 strands) above and below; no taller, or the potted cap's
+                          //      shoulder (its screw is 2.1 mm higher) runs past the top face
 v3_pocket_depth = 0.3;    // mm - pocket depth: the washer stands 0.2 mm proud so the spring washer bears on steel, not plastic
 v3_face_out    = (2 - v3_n_flat)*v3_flat_t + v3_pocket_depth;   // 0.8: how far the band face moved out from AEP0.2's
 v3_spring_t    = 0.8;     // mm - M3 spring washer (DIN 127 B M3: 0.8 section)
@@ -170,7 +197,7 @@ v3_spade_t     = 0.8;     // mm - M3 insulated spade tongue
 // spade up; the head clamps it. Sizes are for a generic red insulated M3 fork terminal and must be checked against the
 // one chosen: tongue 6.0 wide and 0.8 thick, centre hole to barrel 8.5, barrel insulation 4.6 OD, barrel axis 1.3 off
 // the tongue plane.
-v3_lead_guide   = true;
+v3_lead_guide   = !v3_pjp;   // thumb screw only
 v3_guide_slot   = 2.0;    // mm - lower slot, across the tongue (tongue 0.8)
 v3_guide_width  = 6.8;    // mm - along the tongue's width (6.0)
 v3_barrel_od    = 4.6;    // mm - insulated barrel OD
@@ -632,9 +659,12 @@ v3_pad_lo     = [v2_cavity_z0, v2_cavity_z0 + v_pad_length];          // bottom 
 v3_pad_hi     = [top_face_z - v_pad_length, top_face_z];               // top pad (to the top face)
 v3_screw_z    = (v3_pad_lo[0] + v3_pad_lo[1] + v3_pad_hi[0] + v3_pad_hi[1]) / 4;   // mid-height between the pad centres
 v3_band_z0    = v3_screw_z - v3_band_h/2;                           // 8.6 mm band centred on the screw
-v3_face_x     = clamp_outer_x + v3_face_out;                           // 15.725: 0.8 out from AEP0.2's 14.925, so the M3 x 10
-                                                                       // reaches the electrode with the head on its stack (see above)
-v3_nut_x1     = v3_face_x - v3_nut_outer_wall;                         // 11.925, as before
+v3_face_x     = v3_pjp ? rod_offset + v3_electrode_range[0]/2 + pjp_stud_len - pjp_min_gap   // 15.0: PJP 229-4 (see above)
+                       : clamp_outer_x + v3_face_out;                  // 15.725: thumb screw, 0.8 out from AEP0.2's 14.925, so the
+                                                                       // M3 x 10 reaches the electrode with the head on its stack
+v3_nut_x1     = clamp_outer_x - 3.0;                                   // 11.925, as in every V-stay 3
+v3_nut_outer_wall = v3_face_x - v3_nut_x1;                             // 3.075 (PJP) / 3.8 (thumb screw)
+function pjp_gap(d) = pjp_stud_len - (v3_face_x - (rod_offset + d/2));   // band face to the base of the socket body
 v3_nut_x0     = v3_nut_x1 - square_nut_t - nut_slot_clearance;         // 9.925
 v3_inner_wall = v3_nut_x0 - bore_edge_x;                               // 1.8, as AEP0.2 (carries no load: the nut is pulled outward)
 v3_shoulder_z = v3_band_z0 + v3_band_h + (v3_face_x - (rod_offset + rod_column_radius));   // 45deg back to the neck
@@ -651,11 +681,13 @@ assert(electrode_mount!="vstay3" || rod_column_radius - column_bore/2 >= min_wal
 v3_proud      = v3_n_flat*v3_flat_t - v3_pocket_depth;                   // 0.2: washer above the band face
 v3_stack_flat = v3_proud + v3_spring_t + v3_spade_t;                      // 1.8 above the band face
 v3_stack_free = v3_stack_flat - v3_spring_t + v3_spring_free;             // 2.6
-assert(electrode_mount!="vstay3" || v3_proud > 0, "the flat washer must stand proud of its pocket");
-assert(electrode_mount!="vstay3" || v3_pocket_d < v3_washer_od && v3_pocket_d + 2*min_wall < v3_band_h, "washer pocket: no press fit, or no wall above and below it");
+assert(electrode_mount!="vstay3" || v3_pjp || v3_proud > 0, "the flat washer must stand proud of its pocket");
+assert(electrode_mount!="vstay3" || v3_pjp || v3_pocket_d < v3_washer_od && v3_pocket_d + 2*min_wall < v3_band_h, "washer pocket: no press fit, or no wall above and below it");
+assert(electrode_mount!="vstay3" || !v3_pjp || pjp_gap(v3_electrode_range[0]) >= pjp_min_gap - 1e-6, "PJP 229-4: its body bottoms on the band before the stud reaches the smallest electrode");
+assert(electrode_mount!="vstay3" || !v3_pjp || pjp_head_d/2 < v3_band_h/2 + 2, "PJP 229-4 head far wider than the band");
 function v3_gap(d) = v3_screw_len - (v3_face_x - (rod_offset + d/2));    // under-head gap with the tip on the electrode
-assert(electrode_mount!="vstay3" || v3_gap(v3_electrode_range[0]) >= v3_stack_flat, "smallest electrode: the head bottoms on the stack before the tip reaches the electrode");
-assert(electrode_mount!="vstay3" || v3_gap(v3_electrode_range[1]) <= v3_stack_free, "largest electrode: the tip reaches it before the head clamps the spade");
+assert(electrode_mount!="vstay3" || v3_pjp || v3_gap(v3_electrode_range[0]) >= v3_stack_flat, "smallest electrode: the head bottoms on the stack before the tip reaches the electrode");
+assert(electrode_mount!="vstay3" || v3_pjp || v3_gap(v3_electrode_range[1]) <= v3_stack_free, "largest electrode: the tip reaches it before the head clamps the spade");
 assert(electrode_mount!="vstay3" || rod_offset + v3_electrode_range[0]/2 < v3_nut_x0, "screw tip does not pass the nut");
 // lead guide geometry (per side, in the +X frame)
 v3_tongue_x   = v3_face_x + v3_gap(electrode_diameter) - v3_spade_t/2;   // the tongue's mid-plane when clamped (6.0 electrode)
@@ -680,8 +712,8 @@ module v3_guide_bore() translate([v3_tongue_x,0,0]) {
 }
 module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 if (electrode_mount=="vstay3") echo(str("vstay3: pads z ", v3_pad_lo, " and ", v3_pad_hi, ", screw z ", v3_screw_z, ", band z ", v3_band_z0, "..", v3_band_z0+v3_band_h,
-  ", shoulder to z ", v3_shoulder_z, ", face x ", v3_face_x, ", nut slot x ", v3_nut_x0, "..", v3_nut_x1, ", inner wall ", v3_inner_wall, ", nut wall ", v3_nut_outer_wall, ", gap at 5.8/6.0/6.2 ", [for (d=[5.8,6.0,6.2]) v3_gap(d)], ", stack ", v3_stack_flat, "..", v3_stack_free,
-  ", guide z ", v3_guide_z0, "..", v3_guide_z1, "..", top_face_z, ", tongue x ", v3_tongue_x));
+  ", shoulder to z ", v3_shoulder_z, ", face x ", v3_face_x, ", nut slot x ", v3_nut_x0, "..", v3_nut_x1, ", inner wall ", v3_inner_wall, ", nut wall ", v3_nut_outer_wall, ", fastener ", v3_fastener, v3_pjp ? str(", PJP body gap at 5.8/6.0/6.2 ", [for (d=[5.8,6.0,6.2]) pjp_gap(d)]) : str(", gap at 5.8/6.0/6.2 ", [for (d=[5.8,6.0,6.2]) v3_gap(d)]), v3_pjp ? "" : str(", stack ", v3_stack_flat, "..", v3_stack_free,
+  ", guide z ", v3_guide_z0, "..", v3_guide_z1, "..", top_face_z, ", tongue x ", v3_tongue_x)));
 module cavity2d_v3(relief=0) difference() {
   for (s=[-1,1]) union() {
     translate([s*rod_offset,0]) circle(d=column_bore, $fn=96);
@@ -704,7 +736,7 @@ module vstay3_cuts(z0) {
     // screw: teardrop from the side face straight into the bore (apex toward -Z = up in print)
     translate([rod_offset, 0, v3_screw_z]) teardrop45_x(m3bolt_clearance, v3_face_x - rod_offset + 1);
     // flat-washer pocket in the band face (0.3 deep: its roof is a negligible overhang printed top-down)
-    translate([v3_face_x - v3_pocket_depth, 0, v3_screw_z]) rotate([0,90,0]) cylinder(d=v3_pocket_d, h=v3_pocket_depth + 1, $fn=96);
+    if (!v3_pjp) translate([v3_face_x - v3_pocket_depth, 0, v3_screw_z]) rotate([0,90,0]) cylinder(d=v3_pocket_d, h=v3_pocket_depth + 1, $fn=96);
     // square nut slot: horizontal, open through the REAR (out through the funnel), closed 0.15 past the nut's front flat
     translate([v3_nut_x0, -cap_outer_diameter, v3_screw_z - v2_nut_w/2])
       cube([v3_nut_x1 - v3_nut_x0, cap_outer_diameter + v2_nut_w/2, v2_nut_w]);
@@ -857,8 +889,9 @@ module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
 }
 
 module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else if (electrode_mount=="vstay3") column_vstay3(); else column_clamp();
-// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the 8.6 mm band at mid-column (0.8 wider than AEP0.2's), a 45deg
-// shoulder above the band so that, printed top face down, every layer sits on the one before, and the lead guides
+// V-stay 3 column: AEP0.2's neck (racetrack) the full 37 mm, the band at mid-column (PJP 229-4: 8 mm tall, face x 15.0;
+// thumb screw: 8.6 mm, face x 15.725), a 45deg shoulder above the band so that, printed top face down, every layer sits on
+// the one before, and (thumb screw only) the lead guides
 module column_vstay3() color(color_column) difference() {
   union() {
     translate([0,0,cap_height]) racetrack(column_height, rod_column_radius);
