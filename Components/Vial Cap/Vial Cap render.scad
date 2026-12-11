@@ -180,7 +180,7 @@ module glass() rotate_extrude($fn=160) intersection() { vial2d(); translate([0,b
 
 // ---- electrodes -----------------------------------------------------
 module electrode(x, id=0, z0=0, h=electrode_length) translate([x,0,electrode_tip_z+z0]) difference() {   // z0/h: a section of it, from the tip
-  cylinder(d=rod_diameter, h=h, $fn=64);
+  cylinder(d=electrode_diameter, h=h, $fn=64);   // the real 6 mm OD (rod_diameter is the 6.2 mm modelled bore)
   if (id>0) translate([0,0,-1]) cylinder(d=id, h=h+2, $fn=48);
 }
 
@@ -227,10 +227,20 @@ module needle_hub(n) {
 }
 
 // ---- knurled thumb screws -------------------------------------------
-module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer
-  shank = clamp_outer_x-(rod_offset+rod_diameter/2);
-  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+washer_t+0.1, $fn=24);   // M3 shank, tip on the rod
-  translate([washer_t,0,0]) rotate([0,90,0]) {
+// where a locating screw's tip lands: on the electrode (clamp, vstay) or on the pressure bar (vstay2)
+screw_tip_x = (electrode_mount=="vstay2") ? bar_x + bar_diameter/2 : rod_offset + electrode_diameter/2;
+// vstay3: one flat washer pressed into its pocket in the band (0.2 proud), spring washer, insulated M3 spade (fork) terminal,
+// then the head (M3 x 10 thumb screw). Drawn as fitted on the nominal electrode: the real 10 mm screw with its tip on the
+// electrode, the head v3_gap() off the band, and the spring washer part-compressed to fill what the washer and the spade leave.
+spade_w = v3_spade_w; spade_slot = v3_spade_slot;   // from Vial Cap.scad (connector)
+v3_g = v3_gap(electrode_diameter);                                       // 2.875 on a 6.0 mm electrode
+spring_h = v3_g - v3_proud - v3_spade_t;                                 // the spring washer's height as fitted (0.8 flat .. 1.6 free)
+assert(electrode_mount!="vstay3" || v3_pjp || (spring_h >= v3_spring_t && spring_h <= v3_spring_free), "render: the stack does not fit the gap");
+under_head = (electrode_mount=="vstay3") ? v3_g : washer_t;
+module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the washer (vstay3: on the spade; shank exactly 10 mm)
+  shank = screw_face_x - screw_tip_x;
+  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+under_head+0.1, $fn=24);   // M3 shank, flat tip on the rod
+  translate([under_head,0,0]) rotate([0,90,0]) {
     cylinder(d=thumb_collar_d, h=thumb_collar_h, $fn=48);
     translate([0,0,thumb_collar_h]) difference() {
       hull() {
@@ -242,8 +252,84 @@ module thumb_screw() {   // axis +X, clamp outer face at x=0; head sits on the w
     }
   }
 }
+module spring_washer() translate([v3_proud,0,0]) rotate([0,90,0]) for (k=[0:23]) let(a0=k*14.5, z0=k*(spring_h-v3_spring_t)/23)   // split helical washer, part-compressed
+  translate([0,0,z0]) rotate(a0) rotate_extrude(angle=15, $fn=96) translate([3.1/2,0]) square([(5.9-3.1)/2, v3_spring_t]);
+module flat_washer2() translate([v3_flat_t,0,0]) washer();   // the second flat washer
+// insulated M3 spade (fork) terminal: tongue flat under the head, slot open DOWNWARD (-Z) so it drops onto the shank from
+// above and gravity holds it there before the screw is tightened (and lifts off with the screw only loosened); red
+// vinyl-insulated barrel and the wire UP (+Z). In rotate([0,90,0]) local +x is world -Z. Tongue and barrel export separately.
+module spade_tongue() translate([v3_proud+spring_h,0,0]) rotate([0,90,0]) linear_extrude(v3_spade_t) difference() {
+  union() { circle(d=spade_w, $fn=48); translate([-spade_w/2-4,-spade_w/2]) square([spade_w/2+4, spade_w]); translate([-spade_w/2-6,-1.6]) square([2.1,3.2]); }
+  if (connector == "ring") circle(d=spade_slot, $fn=32);                                 // ring terminal: a hole
+  else hull() { circle(d=spade_slot, $fn=32); translate([10,0]) circle(d=spade_slot, $fn=32); }   // fork: slot open downward
+}
+module spade_barrel() translate([v3_proud+spring_h+v3_spade_t/2+v3_barrel_off,0,0]) rotate([0,90,0]) {   // barrel axis beside the tongue, as on a real crimp
+  translate([-v3_hole_to_barrel,0,0]) rotate([0,-90,0]) hull() { cylinder(d=3.6, h=0.5, $fn=40); translate([0,0,1.5]) cylinder(d=4.6, h=8.5, $fn=40); }   // red insulation
+  translate([-v3_hole_to_barrel-10,0,0]) rotate([0,-90,0]) cylinder(d=2.4, h=14, $fn=24);    // wire (stub)
+}
+// PJP 229-4 2 mm banana socket (vstay3, v3_fastener = "pjp229"): axis +X, band face at x=0, stud end on the electrode, so the
+// base of the body stands pjp_gap() off the band. DATASHEET-DERIVED, NOT THE MAKER'S CAD (Electro-PJP publishes none):
+// only the datasheet dimensions are real (10 mm head x 2, 8.5 mm body, 20 mm overall, 8.3 mm M3 stud, 2 mm socket);
+// the body is drawn as one 8.5 mm cylinder (its lower part and the terminal are not dimensioned), the socket hole 6 mm deep
+// for the look only. The supplied hex nuts are not used, so not drawn.
+pjp_red = [0.80,0.10,0.10]; pjp_black = [0.13,0.13,0.15];
+pjp_colour_p = (anode_side==1) ? pjp_red : pjp_black; pjp_colour_n = (anode_side==-1) ? pjp_red : pjp_black;   // red on the anode
+module pjp_body() let(g = pjp_gap(electrode_diameter)) translate([g,0,0]) rotate([0,90,0]) difference() {
+  union() {
+    cylinder(d=pjp_body_d, h=pjp_len - pjp_head_h, $fn=64);
+    translate([0,0,pjp_len - pjp_head_h]) hull() { cylinder(d=pjp_head_d, h=pjp_head_h - 0.4, $fn=64); cylinder(d=pjp_head_d - 0.8, h=pjp_head_h, $fn=64); }
+  }
+  translate([0,0,pjp_len - 6]) cylinder(d=pjp_socket_d, h=7, $fn=24);
+}
+module pjp_stud() let(g = pjp_gap(electrode_diameter), shank = screw_face_x - screw_tip_x)
+  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank + g + 0.1, $fn=24);
+// 2 mm banana plug in each socket, with a short lead stub. APPROXIMATE, for the look only: no plug has been chosen, so
+// nothing here is a spec (pin 2 mm to match the socket; body, grip and lead sizes are generic).
+plug_lead_len = 30;
+module plug2mm_body() let(x0 = pjp_gap(electrode_diameter) + pjp_len) translate([x0,0,0]) rotate([0,90,0]) {
+  translate([0,0,0.3]) cylinder(d=5, h=2.5, $fn=40);                                  // nose
+  translate([0,0,2.8]) hull() { cylinder(d=7, h=0.01, $fn=48); translate([0,0,2]) cylinder(d=8, h=13, $fn=48); translate([0,0,17]) cylinder(d=6, h=0.01, $fn=48); }   // grip
+  for (k=[0:3]) translate([0,0,6 + 2.6*k]) rotate_extrude($fn=48) translate([4,0]) circle(r=0.35, $fn=12);   // grip rings
+  translate([0,0,17]) cylinder(d1=5, d2=3.2, h=6, $fn=32);                            // strain relief
+}
+module plug2mm_pin() let(x0 = pjp_gap(electrode_diameter) + pjp_len) translate([x0 - 5, 0, 0]) rotate([0,90,0]) cylinder(d=1.95, h=5.4, $fn=20);
+module plug2mm_lead() let(x0 = pjp_gap(electrode_diameter) + pjp_len + 23) translate([x0,0,0]) rotate([0,90,0]) cylinder(d=2.4, h=plug_lead_len, $fn=24);   // straight stub
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
-module screws_at() for (m=[0,1]) mirror([m,0,0]) translate([clamp_outer_x,0,bolt_axis_z]) children();
+// clamp, vstay2: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
+// side: 0 = both, 1 = +X only, -1 = -X only (the viewer moves each side's screw out its own way)
+module screws_at(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
+  for (z = (electrode_mount=="vstay") ? [vstay_low_z, vstay_high_z] : (electrode_mount=="vstay3") ? [v3_screw_z] : [bolt_axis_z]) translate([screw_face_x,0,z]) children();
+// nuts: AEP0.2 hex nut (DIN 934 M3, 5.5 AF x 2.4) in its pocket; vstay2 square nut (DIN 562) in its rear slot
+module hex_nut() rotate([0,90,0]) difference() { rotate(30) cylinder(d=5.5/cos(30), h=2.4, $fn=6); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
+module square_nut() rotate([0,90,0]) difference() { translate([-square_nut_af/2,-square_nut_af/2,0]) cube([square_nut_af, square_nut_af, square_nut_t]); translate([0,0,-1]) cylinder(d=2.6, h=5, $fn=24); }
+module nuts(side=0) for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0]) {
+  if (electrode_mount=="clamp") translate([nut_pocket_x0 + (nut_thickness-2.4)/2, 0, bolt_axis_z]) hex_nut();
+  if (electrode_mount=="vstay2") translate([v2_nut_x1 - square_nut_t - 0.02, 0, bolt_axis_z]) square_nut();   // pulled against the outer wall
+  if (electrode_mount=="vstay3") translate([v3_nut_x1 - square_nut_t - 0.02, 0, v3_screw_z]) square_nut();
+}
+// vstay2 pressure bars: ISO 8734 dowel pins resting on the channel floor, against the seated electrode
+module bars(side=0) if (electrode_mount=="vstay2") for (m=[0,1]) if (side==0 || side==(m==0 ? 1 : -1)) mirror([m,0,0])
+  translate([rod_offset + electrode_diameter/2 + bar_diameter/2, 0, bar_floor_z]) cylinder(d=bar_diameter, h=bar_length, $fn=48);
+// vstay only: the terminal screw between them, with the fork terminal under its head
+module terminals_at() if (electrode_mount=="vstay") for (m=[0,1]) mirror([m,0,0]) translate([clamp_outer_x,0,vstay_term_z]) children();
+fork_t = 0.8; fork_w = 6.0;                  // M3 fork (spade) terminal: tongue thickness, width
+module pan_screw() {   // M3 x 10 pan head, axis +X, face at x=0, fork + washer under the head
+  shank = clamp_outer_x-(rod_offset+electrode_diameter/2);
+  translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank+fork_t+washer_t+0.1, $fn=24);
+  translate([fork_t+washer_t,0,0]) rotate([0,90,0]) hull() { cylinder(d=5.6, h=1.2, $fn=48); translate([0,0,1.2]) cylinder(d=4.6, h=0.9, $fn=48); }
+}
+module fork_terminal() rotate([0,90,0]) {   // tongue flat on the face (x = 0..fork_t), barrel + wire along -Z (turned to the rear where used)
+  linear_extrude(fork_t) difference() {
+    hull() { circle(d=fork_w, $fn=48); translate([3.5,0]) square([0.1, 4], center=true); }
+    hull() { circle(d=3.4, $fn=24); translate([-5,0]) circle(d=3.4, $fn=24); }   // slot opens UP (+Z)
+  }
+  translate([3.5,0,fork_t/2]) rotate([0,90,0]) cylinder(d=3.2, h=7, $fn=32);          // crimp barrel
+  translate([10.5,0,fork_t/2]) rotate([0,90,0]) cylinder(d=2.2, h=8, $fn=24);         // wire (stub)
+}
+module insert_body() translate([-insert_length,0,0]) rotate([0,90,0]) difference() {   // brass heat-set insert, flush with the face
+  cylinder(d=insert_hole_diameter+0.4, h=insert_length, $fn=40);
+  translate([0,0,-1]) cylinder(d=2.6, h=insert_length+2, $fn=24);
+}
 
 // ---- stir flea -------------------------------------------------------
 module flea() translate([0,0,flea_axis_z]) rotate(flea_angle) rotate([0,90,0]) union() {
@@ -408,8 +494,47 @@ want("anode",      c_mmo)     electrode(anode_x, anode_inner_diameter, 0, anode_
 want("anode_ti",   c_steel)   electrode(anode_x, anode_inner_diameter, anode_active_length, electrode_length-anode_active_length);   // bare Ti above it
 want("needles",    c_steel)   for (n=needles) needle_path(n);
 want("hubs",       c_hub)     for (n=needles) needle_hub(n);
-want("screws",     c_steel)   screws_at() thumb_screw();
-want("washers",    c_steel)   screws_at() washer();
+want("screws",     c_steel)   if (!(electrode_mount=="vstay3" && v3_pjp)) screws_at() thumb_screw();
+want("washers",    c_steel)   if (electrode_mount!="vstay3") screws_at() washer();
+want("screw_p",    c_steel)   if (!(electrode_mount=="vstay3" && v3_pjp)) screws_at(1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }    // per side, for the viewer's exploded view
+want("screw_n",    c_steel)   if (!(electrode_mount=="vstay3" && v3_pjp)) screws_at(-1) { thumb_screw(); if (electrode_mount!="vstay3") washer(); }
+// vstay3 + PJP 229-4: the socket (red on the anode, black on the cathode) and its stud
+want("pjp_p",      pjp_colour_p) if (electrode_mount=="vstay3" && v3_pjp) screws_at(1) pjp_body();
+want("pjp_n",      pjp_colour_n) if (electrode_mount=="vstay3" && v3_pjp) screws_at(-1) pjp_body();
+// named by polarity for the viewer (red = anode, black = cathode)
+pjp_side_red = anode_side; pjp_side_black = -anode_side;
+want("pjp_red",    pjp_red)   if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) pjp_body();
+want("pjp_black",  pjp_black) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) pjp_body();
+want("pjp_studs",  [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at() pjp_stud();
+want("plug_red",   [0.78,0.08,0.08]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) plug2mm_body();
+want("plug_black", [0.10,0.10,0.11]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) plug2mm_body();
+want("plug_pins",  [0.80,0.80,0.82]) if (electrode_mount=="vstay3" && v3_pjp) screws_at() plug2mm_pin();
+want("lead_red",   [0.70,0.06,0.06]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) plug2mm_lead();
+want("lead_black", [0.08,0.08,0.09]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) plug2mm_lead();
+want("pjp_stud_p", [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(1) pjp_stud();
+want("pjp_stud_n", [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(-1) pjp_stud();
+// vstay3: the stack under each head as separate parts, so the viewer can explode it
+want("flatw_p",    c_steel)   if (electrode_mount=="vstay3" && !v3_pjp) screws_at(1) translate([-v3_pocket_depth,0,0]) washer();          // flat washer on the band
+want("flatw_n",    c_steel)   if (electrode_mount=="vstay3" && !v3_pjp) screws_at(-1) translate([-v3_pocket_depth,0,0]) washer();
+want("flatw2_p",   c_steel)   if (electrode_mount=="vstay3" && v3_n_flat>1) screws_at(1) flat_washer2();    // the second flat washer
+want("flatw2_n",   c_steel)   if (electrode_mount=="vstay3" && v3_n_flat>1) screws_at(-1) flat_washer2();
+want("springw_p",  c_steel)   if (electrode_mount=="vstay3" && !v3_pjp) screws_at(1) spring_washer();
+want("springw_n",  c_steel)   if (electrode_mount=="vstay3" && !v3_pjp) screws_at(-1) spring_washer();
+want("spade_p",    [0.85,0.62,0.35]) if (electrode_mount=="vstay3" && !v3_pjp) screws_at(1) spade_tongue();
+want("spade_n",    [0.85,0.62,0.35]) if (electrode_mount=="vstay3" && !v3_pjp) screws_at(-1) spade_tongue();
+want("sbarrel_p",  [0.85,0.12,0.12]) if (electrode_mount=="vstay3" && !v3_pjp) screws_at(1) spade_barrel();
+want("sbarrel_n",  [0.85,0.12,0.12]) if (electrode_mount=="vstay3" && !v3_pjp) screws_at(-1) spade_barrel();
+want("nuts",       c_steel)   nuts();
+want("nut_p",      c_steel)   nuts(1);
+want("nut_n",      c_steel)   nuts(-1);
+want("bars",       c_steel)   bars();
+want("potting",    [0.95,0.55,0.20,0.9]) scale([0.996,0.996,0.998]) potting_volume();   // shrunk 0.4 % so it does not flicker through the cap in a preview   // seal = "potted": the cured silicone (gallery, wells, vents)
+want("bar_p",      c_steel)   bars(1);
+want("bar_n",      c_steel)   bars(-1);
+want("screws",     c_steel)   terminals_at() pan_screw();            // vstay: terminal screws
+want("washers",    c_steel)   terminals_at() translate([fork_t,0,0]) washer();
+want("terminals",  [0.85,0.62,0.35]) terminals_at() rotate([-90,0,0]) fork_terminal();   // barrel + wire to the rear (-Y), clear of the front opening   // vstay: M3 fork terminals (tinned copper)
+want("inserts",    [0.80,0.65,0.25]) if (electrode_mount=="vstay") for (m=[0,1]) mirror([m,0,0]) for (z=vstay_screw_z) translate([clamp_outer_x,0,z]) insert_body();
 want("flea",       c_flea)    flea();
 want("thermal_pad",c_pad)     translate([0,0,base_z-thermal_pad_t]) cylinder(d=thermal_pad_d, h=thermal_pad_t, $fn=96);
 want("pcb",        c_pcb)     pcb();

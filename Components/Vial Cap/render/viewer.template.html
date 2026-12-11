@@ -170,6 +170,8 @@ button[aria-pressed="true"] { background: rgba(150, 175, 210, 0.18); border-colo
             <button class="toggle" id="beamBtn" aria-pressed="true"><span class="dot"></span>Light path <span class="note">IR, drawn red</span></button>
             <button class="toggle" id="liquidBtn" aria-pressed="true"><span class="dot"></span>Liquid &amp; gas</button>
             <button class="toggle" id="explodeBtn" aria-pressed="false"><span class="dot"></span>Exploded view</button>
+            <button class="toggle" id="septumBtn" aria-pressed="true"><span class="dot"></span>Septum</button>
+            <button class="toggle" id="xrayBtn" aria-pressed="false"><span class="dot"></span>See-through cap <span class="note">silicone in yellow</span></button>
             <button class="toggle turn" id="turnBtn" aria-pressed="true"><span class="dot"></span>Turntable</button>
             <button class="toggle turn" id="whiteBtn" aria-pressed="false"><span class="dot"></span>White background</button>
           </div>
@@ -249,10 +251,8 @@ const INFO = {
   cathode: 'Cathode · 316 stainless rod · 100 mm × Ø6 mm',
   anode: 'Anode · MMO-coated Ti tube · 100 mm, 6 OD / 4 ID · 70 mm active',
   anode_ti: 'Anode · bare Ti above the 70 mm MMO coating',
-  needles: 'Needles · 14 G blunt (Media Out 80 mm, Media In + 2 gas outlets bent 15°, 75 mm)',
+  needles: 'Needles · 16 G blunt (Media Out 80 mm, Media In + 2 gas outlets bent 15°, 75 mm)',
   hubs: 'Luer-lock hubs',
-  screws: 'Knurled M3 thumb screws',
-  washers: 'M3 washers',
   glass: '40 ml borosilicate vial · 27.5 × 95 mm · 24-400 neck',
   flea: 'Stir flea · PTFE rounded-end rod 15 × 5 mm',
   thermal_pad: 'Thermal pad',
@@ -264,6 +264,13 @@ const INFO = {
   temp_fov: 'MLX90632 field of view (50°) · reads the vial wall at the liquid',
   temp_probe: 'MLX90632 non-contact IR thermometer · reads the vial wall',
   beam: 'IR light path (shown red; invisible in life)',
+  nuts: 'M3 square nuts (DIN 562) in the rear slots',
+  potting: 'Silicone sealant, cured: injected at the rear port; fills the wells round every needle and electrode, onto the septum. Each round vent is stopped with a needle once silicone shows there',
+  pjp_red: 'Electro-PJP 229-4 2 mm socket, red, on the anode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
+  pjp_black: 'Electro-PJP 229-4 2 mm socket, black, on the cathode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
+  pjp_studs: 'PJP 229-4 M3 studs (nickel-plated brass)',
+  plug_red: '2 mm plug, red (generic look-alike, not a chosen part)', plug_black: '2 mm plug, black (generic look-alike, not a chosen part)',
+  plug_pins: '2 mm plug pins', lead_red: 'Lead to the anode (stub)', lead_black: 'Lead to the cathode (stub)',
 };
 
 if (!webglOK()) {
@@ -433,6 +440,12 @@ const MATS = {
   pd: phys({ color: 0x0c0c0e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }),
   pd_die: pdDieMat,
   beam: beamMat,
+  nuts: steel(0.4),
+  potting: phys({ color: 0xf5c518, roughness: 0.55, transmission: 0.15, thickness: 1, ior: 1.41, emissive: 0x3a2a00, emissiveIntensity: 0.4 }),
+  pjp_red: phys({ color: 0xc8191b, roughness: 0.42, clearcoat: 0.3 }), pjp_black: phys({ color: 0x1b1c1f, roughness: 0.42, clearcoat: 0.3 }),
+  pjp_studs: phys({ color: 0xd8c07a, metalness: 1, roughness: 0.38, envMapIntensity: 0.5 }),
+  plug_red: phys({ color: 0xb81416, roughness: 0.5 }), plug_black: phys({ color: 0x1a1a1c, roughness: 0.5 }),
+  plug_pins: steel(0.3), lead_red: phys({ color: 0xa81012, roughness: 0.6 }), lead_black: phys({ color: 0x151517, roughness: 0.6 }),
 };
 const NO_SHADOW_CAST = new Set(['glass', 'beam', 'temp_fov', 'led', 'septum']);
 
@@ -532,7 +545,7 @@ function viewFrom(box, dir, margin = 1) {
 // front of the cap (OpenSCAD +Y, the openings) is three.js -Z after the -90° X rotation
 function computeViews() {
   ALL = new THREE.Box3().setFromObject(root);
-  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs']);
+  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs', 'pjp_red', 'pjp_black']);
   const opticsBox = boxOf(['beam', 'led', 'led_legs', 'pd', 'pd_board']);
   const baseBox = boxOf(['flea', 'thermal_pad', 'pcb', 'pcb_copper', 'pcb_parts']);
   VIEWS = {
@@ -651,6 +664,20 @@ function setTurn(on) {
 $('beamBtn').addEventListener('click', () => setBeam(!beamOn));
 $('liquidBtn').addEventListener('click', () => LIQUID.setVisible(!LIQUID.on));
 $('explodeBtn').addEventListener('click', () => setExplode(EX.to !== 1));
+// Septum on/off, and a see-through cap that shows the silicone sealant (yellow) inside it
+function setSeptum(on) {
+  if (meshes.septum) meshes.septum.visible = on;
+  $('septumBtn').setAttribute('aria-pressed', String(on));
+}
+let xrayOn = false;
+function setXray(on) {
+  xrayOn = on;
+  capMat.transparent = on; capMat.opacity = on ? 0.3 : 1; capMat.depthWrite = !on; capMat.needsUpdate = true;
+  if (meshes.cap) { meshes.cap.renderOrder = on ? 2 : 0; meshes.cap.castShadow = !on; }
+  $('xrayBtn').setAttribute('aria-pressed', String(on));
+}
+$('septumBtn').addEventListener('click', () => setSeptum(!(meshes.septum && meshes.septum.visible)));
+$('xrayBtn').addEventListener('click', () => setXray(!xrayOn));
 $('turnBtn').addEventListener('click', () => setTurn(!controls.autoRotate));
 $('whiteBtn')?.addEventListener('click', () => setWhite(!whiteOn));
 // View pop-up: camera presets and display toggles
@@ -844,7 +871,12 @@ function setupExplode() {
   move(root.children.find((c) => c.name === 'co2_fitting'), V3(0, 0, 62), 0.1);
   for (const n of ['anode', 'anode_ti', 'cathode']) move(meshes[n], V3(0, 0, 40), 0.25);
   for (const n of ['screws', 'washers']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 20, 0, 24), 0.35);
+  // PJP 229-4 build: nuts out of the rear slots, sockets then plugs out along their axes
+  perPiece('nuts', (c) => V3(0, -22, 24), 0.3);
+  for (const n of ['pjp_red', 'pjp_black', 'pjp_studs']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 22, 0, 24), 0.35);
+  for (const n of ['plug_red', 'plug_black', 'plug_pins', 'lead_red', 'lead_black']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 48, 0, 24), 0.2);
   move(meshes.cap, V3(0, 0, 24), 0.45);
+  move(meshes.potting, V3(0, 0, 24), 0.45);
   move(meshes.septum, V3(0, 0, 13), 0.55);
   const tc = centreOf('temp_module');
   if (tc) for (const n of ['temp_module', 'temp_module_parts', 'temp_probe']) move(meshes[n], radial(tc, 22), 0.7);
@@ -1364,9 +1396,11 @@ const LIQUID = (() => {
   try { setupExplode(); } catch (e) { console.error("explode", e); }
   setBeam(true);
   setWhite(WHITE0);
+  if (/(^|[#&])noseptum\b/.test(location.hash)) setSeptum(false);
+  if (/(^|[#&])xray\b/.test(location.hash)) setXray(true);
   setTurn(!STILL && !REDUCED);
   goView(HASH_VIEW || 'assembly', true);
-  window.__viewer = { THREE, scene, camera, renderer, controls, root, meshes, goView, setTurn, setWhite, setExplode, hideTip: () => tip.classList.remove('show'), liquid: LIQUID };
+  window.__viewer = { THREE, scene, camera, renderer, controls, root, meshes, goView, setTurn, setWhite, setExplode, setSeptum, setXray, hideTip: () => tip.classList.remove('show'), liquid: LIQUID };
   window.dispatchEvent(new Event('viewer-ready'));
   frame();
   $('status').classList.add('gone');

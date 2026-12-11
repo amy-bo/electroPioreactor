@@ -7,7 +7,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scad="$here/../Vial Cap render.scad"
 out="${1:-./parts}"
-components="cap septum cathode anode needles hubs screws washers glass flea thermal_pad pcb pcb_copper pcb_parts led led_die led_legs pd pd_die pd_board beam"
+components="${COMPONENTS:-cap septum cathode anode needles hubs screws washers glass flea thermal_pad pcb pcb_copper pcb_parts led led_die led_legs pd pd_die pd_board beam}"   # COMPONENTS="..." overrides (e.g. the PJP 229-4 set: see README)
 
 mac_app="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
 if [ -n "${OPENSCAD:-}" ]; then
