@@ -264,6 +264,12 @@ const INFO = {
   temp_fov: 'MLX90632 field of view (50°) · reads the vial wall at the liquid',
   temp_probe: 'MLX90632 non-contact IR thermometer · reads the vial wall',
   beam: 'IR light path (shown red; invisible in life)',
+  nuts: 'M3 square nuts (DIN 562) in the rear slots',
+  pjp_red: 'Electro-PJP 229-4 2 mm socket, red, on the anode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
+  pjp_black: 'Electro-PJP 229-4 2 mm socket, black, on the cathode · M3 stud presses the electrode; turned by hand (drawn from the datasheet dimensions)',
+  pjp_studs: 'PJP 229-4 M3 studs (nickel-plated brass)',
+  plug_red: '2 mm plug, red (generic look-alike, not a chosen part)', plug_black: '2 mm plug, black (generic look-alike, not a chosen part)',
+  plug_pins: '2 mm plug pins', lead_red: 'Lead to the anode (stub)', lead_black: 'Lead to the cathode (stub)',
 };
 
 if (!webglOK()) {
@@ -433,6 +439,11 @@ const MATS = {
   pd: phys({ color: 0x0c0c0e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }),
   pd_die: pdDieMat,
   beam: beamMat,
+  nuts: steel(0.4),
+  pjp_red: phys({ color: 0xc8191b, roughness: 0.42, clearcoat: 0.3 }), pjp_black: phys({ color: 0x1b1c1f, roughness: 0.42, clearcoat: 0.3 }),
+  pjp_studs: phys({ color: 0xd8c07a, metalness: 1, roughness: 0.38, envMapIntensity: 0.5 }),
+  plug_red: phys({ color: 0xb81416, roughness: 0.5 }), plug_black: phys({ color: 0x1a1a1c, roughness: 0.5 }),
+  plug_pins: steel(0.3), lead_red: phys({ color: 0xa81012, roughness: 0.6 }), lead_black: phys({ color: 0x151517, roughness: 0.6 }),
 };
 const NO_SHADOW_CAST = new Set(['glass', 'beam', 'temp_fov', 'led', 'septum']);
 
@@ -532,7 +543,7 @@ function viewFrom(box, dir, margin = 1) {
 // front of the cap (OpenSCAD +Y, the openings) is three.js -Z after the -90° X rotation
 function computeViews() {
   ALL = new THREE.Box3().setFromObject(root);
-  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs']);
+  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs', 'pjp_red', 'pjp_black']);
   const opticsBox = boxOf(['beam', 'led', 'led_legs', 'pd', 'pd_board']);
   const baseBox = boxOf(['flea', 'thermal_pad', 'pcb', 'pcb_copper', 'pcb_parts']);
   VIEWS = {
@@ -844,6 +855,10 @@ function setupExplode() {
   move(root.children.find((c) => c.name === 'co2_fitting'), V3(0, 0, 62), 0.1);
   for (const n of ['anode', 'anode_ti', 'cathode']) move(meshes[n], V3(0, 0, 40), 0.25);
   for (const n of ['screws', 'washers']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 20, 0, 24), 0.35);
+  // PJP 229-4 build: nuts out of the rear slots, sockets then plugs out along their axes
+  perPiece('nuts', (c) => V3(0, -22, 24), 0.3);
+  for (const n of ['pjp_red', 'pjp_black', 'pjp_studs']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 22, 0, 24), 0.35);
+  for (const n of ['plug_red', 'plug_black', 'plug_pins', 'lead_red', 'lead_black']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 48, 0, 24), 0.2);
   move(meshes.cap, V3(0, 0, 24), 0.45);
   move(meshes.septum, V3(0, 0, 13), 0.55);
   const tc = centreOf('temp_module');

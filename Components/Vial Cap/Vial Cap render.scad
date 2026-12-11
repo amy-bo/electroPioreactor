@@ -282,6 +282,17 @@ module pjp_body() let(g = pjp_gap(electrode_diameter)) translate([g,0,0]) rotate
 }
 module pjp_stud() let(g = pjp_gap(electrode_diameter), shank = screw_face_x - screw_tip_x)
   translate([-shank,0,0]) rotate([0,90,0]) cylinder(d=2.9, h=shank + g + 0.1, $fn=24);
+// 2 mm banana plug in each socket, with a short lead stub. APPROXIMATE, for the look only: no plug has been chosen, so
+// nothing here is a spec (pin 2 mm to match the socket; body, grip and lead sizes are generic).
+plug_lead_len = 30;
+module plug2mm_body() let(x0 = pjp_gap(electrode_diameter) + pjp_len) translate([x0,0,0]) rotate([0,90,0]) {
+  translate([0,0,0.3]) cylinder(d=5, h=2.5, $fn=40);                                  // nose
+  translate([0,0,2.8]) hull() { cylinder(d=7, h=0.01, $fn=48); translate([0,0,2]) cylinder(d=8, h=13, $fn=48); translate([0,0,17]) cylinder(d=6, h=0.01, $fn=48); }   // grip
+  for (k=[0:3]) translate([0,0,6 + 2.6*k]) rotate_extrude($fn=48) translate([4,0]) circle(r=0.35, $fn=12);   // grip rings
+  translate([0,0,17]) cylinder(d1=5, d2=3.2, h=6, $fn=32);                            // strain relief
+}
+module plug2mm_pin() let(x0 = pjp_gap(electrode_diameter) + pjp_len) translate([x0 - 5, 0, 0]) rotate([0,90,0]) cylinder(d=1.95, h=5.4, $fn=20);
+module plug2mm_lead() let(x0 = pjp_gap(electrode_diameter) + pjp_len + 23) translate([x0,0,0]) rotate([0,90,0]) cylinder(d=2.4, h=plug_lead_len, $fn=24);   // straight stub
 module washer() rotate([0,90,0]) difference() { cylinder(d=washer_od, h=washer_t, $fn=48); translate([0,0,-1]) cylinder(d=washer_id, h=3, $fn=24); }
 // clamp, vstay2: one thumb screw per electrode. vstay: two locating thumb screws per electrode (low + high)
 // side: 0 = both, 1 = +X only, -1 = -X only (the viewer moves each side's screw out its own way)
@@ -489,6 +500,16 @@ want("screw_n",    c_steel)   if (!(electrode_mount=="vstay3" && v3_pjp)) screws
 // vstay3 + PJP 229-4: the socket (red on the anode, black on the cathode) and its stud
 want("pjp_p",      pjp_colour_p) if (electrode_mount=="vstay3" && v3_pjp) screws_at(1) pjp_body();
 want("pjp_n",      pjp_colour_n) if (electrode_mount=="vstay3" && v3_pjp) screws_at(-1) pjp_body();
+// named by polarity for the viewer (red = anode, black = cathode)
+pjp_side_red = anode_side; pjp_side_black = -anode_side;
+want("pjp_red",    pjp_red)   if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) pjp_body();
+want("pjp_black",  pjp_black) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) pjp_body();
+want("pjp_studs",  [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at() pjp_stud();
+want("plug_red",   [0.78,0.08,0.08]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) plug2mm_body();
+want("plug_black", [0.10,0.10,0.11]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) plug2mm_body();
+want("plug_pins",  [0.80,0.80,0.82]) if (electrode_mount=="vstay3" && v3_pjp) screws_at() plug2mm_pin();
+want("lead_red",   [0.70,0.06,0.06]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_red) plug2mm_lead();
+want("lead_black", [0.08,0.08,0.09]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(pjp_side_black) plug2mm_lead();
 want("pjp_stud_p", [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(1) pjp_stud();
 want("pjp_stud_n", [0.80,0.68,0.40]) if (electrode_mount=="vstay3" && v3_pjp) screws_at(-1) pjp_stud();
 // vstay3: the stack under each head as separate parts, so the viewer can explode it
