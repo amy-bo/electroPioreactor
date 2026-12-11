@@ -811,10 +811,33 @@ module v3_guide_solid() translate([0,0,v3_guide_z0]) linear_extrude(top_face_z -
   translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide + 2*v3_guide_wall, v3_guide_width + 2*v3_guide_wall);
   translate([rod_offset,0]) guide_rr2d(0.1, v3_guide_width + 2*v3_guide_wall);      // web back into the column
 }
-module v3_guide_bore() translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2)
-  offset(r=so_on ? v3_guide_slot/2 - 0.05 : 0, $fn=24) offset(delta=so_on ? -(v3_guide_slot/2 - 0.05) : 0) {   // smooth: no sharp
-  translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);                 // tongue slot   corners inside
+module v3_guide_bore() translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2) {
+  translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);                 // tongue slot
   translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide, v3_barrel_od + 0.6);                           // barrel channel
+}
+// smooth outside: the same guide with no sharp inside corners and nothing to pool in. Barrel channel: its vertical
+// corners rounded so_gb_rv, its edges into the floor so_gb_rf (a ball grown back out of the channel pulled in by that much);
+// the floor, the only part of it inside the band (the rest is open below the sleeve), falls outward at 45deg so it drains
+// out past the band face (and prints top face down as a 45deg ceiling). Tongue slot: through, open below (it lies outside
+// the band), its four corners r 0.5: more would clip the edge of the 5.7 mm tongue, which runs 0.4 inside each end.
+so_gb_rv = 2;                                                     // the 4.6 barrel still clears with any r up to 2.3
+so_gb_rs = 0.5;
+so_gb_rf = 1;
+so_gb_x0 = v3_tongue_x - v3_guide_wide/2;                         // the channel's inner end
+so_gb_z0 = v3_guide_z0 - 0.3;                                     // its floor there; 45deg down and out from it
+module so_guide_bore() {
+  B = 200; r = so_gb_rf; w = v3_barrel_od + 0.6;
+  minkowski() {
+    intersection() {
+      translate([v3_tongue_x, 0, v3_guide_z0 - 8 + r]) linear_extrude(top_face_z - v3_guide_z0 + 9 - 2*r)
+        offset(r=so_gb_rv - r, $fn=32) square([v3_guide_wide - 2*so_gb_rv, w - 2*so_gb_rv], center=true);
+      multmatrix([[1,0,0,0],[0,1,0,0],[-1,0,1, so_gb_z0 + so_gb_x0 + r*sqrt(2)],[0,0,0,1]]) translate([-B/2,-B/2,0]) cube(B);
+    }
+    sphere(r=r, $fn=16);
+  }
+  translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2)
+    offset(r=so_gb_rs, $fn=24) offset(delta=-so_gb_rs)
+      translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);
 }
 module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 if (electrode_mount=="vstay3") echo(str("vstay3: pads z ", v3_pad_lo, " and ", v3_pad_hi, ", screw z ", v3_screw_z, ", band z ", v3_band_z0, "..", v3_band_z0+v3_band_h,
@@ -846,7 +869,7 @@ module vstay3_cuts(z0) {
     // square nut slot: horizontal, open through the REAR (out through the funnel), closed 0.15 past the nut's front flat
     translate([v3_nut_x0, -cap_outer_diameter, v3_screw_z - v2_nut_w/2])
       cube([v3_nut_x1 - v3_nut_x0, cap_outer_diameter + v2_nut_w/2, v2_nut_w]);
-    if (v3_lead_guide) v3_guide_bore();
+    if (v3_lead_guide) { if (so_on) so_guide_bore(); else v3_guide_bore(); }
   }
 }
 

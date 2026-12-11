@@ -165,6 +165,8 @@ button[aria-pressed="true"] { background: rgba(150, 175, 210, 0.18); border-colo
             <button data-view="optics" aria-pressed="false">Optics</button>
             <button data-view="base" aria-pressed="false">Base</button>
           </div>
+          <p class="label" id="connLabel" hidden>Connector</p>
+          <div class="group" role="group" aria-label="Connector" id="connGroup" hidden></div>
           <p class="label">Show</p>
           <div class="menu-col">
             <button class="toggle" id="beamBtn" aria-pressed="true"><span class="dot"></span>Light path <span class="note">IR, drawn red</span></button>
@@ -235,7 +237,18 @@ function fail(title, detail) {
 
 if (META && META.built) {
   const d = String(META.built).slice(0, 10);
-  const el = $('built'); el.textContent = 'Built ' + d; el.hidden = false;
+  const el = $('built'); el.textContent = 'Built ' + d + (META.variant ? ' · ' + META.variant : ''); el.hidden = false;
+}
+// Connector switch: each variant is its own viewer file in the same folder (build-viewer.mjs, VIEWER_VARIANTS)
+if (META && Array.isArray(META.variants) && META.variants.length > 1) {
+  const g = $('connGroup');
+  for (const v of META.variants) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = v.label; b.setAttribute('aria-pressed', String(v.label === META.variant));
+    if (v.label !== META.variant) b.addEventListener('click', () => { location.href = encodeURIComponent(v.file) + location.hash; });
+    g.appendChild(b);
+  }
+  g.hidden = false; $('connLabel').hidden = false;
 }
 
 function webglOK() {
@@ -271,6 +284,10 @@ const INFO = {
   pjp_studs: 'PJP 229-4 M3 studs (nickel-plated brass)',
   plug_red: '2 mm plug, red (generic look-alike, not a chosen part)', plug_black: '2 mm plug, black (generic look-alike, not a chosen part)',
   plug_pins: '2 mm plug pins', lead_red: 'Lead to the anode (stub)', lead_black: 'Lead to the cathode (stub)',
+  screws: 'Thumb screws · M3, press the electrodes against the V',
+  flatw_p: 'M3 flat washer', flatw_n: 'M3 flat washer', springw_p: 'M3 spring washer', springw_n: 'M3 spring washer',
+  spade_p: 'Crimp terminal tongue, under the thumb screw', spade_n: 'Crimp terminal tongue, under the thumb screw',
+  sbarrel_p: 'Crimp terminal barrel and lead (stub)', sbarrel_n: 'Crimp terminal barrel and lead (stub)',
 };
 
 if (!webglOK()) {
@@ -445,6 +462,9 @@ const MATS = {
   pjp_red: phys({ color: 0xc8191b, roughness: 0.42, clearcoat: 0.3 }), pjp_black: phys({ color: 0x1b1c1f, roughness: 0.42, clearcoat: 0.3 }),
   pjp_studs: phys({ color: 0xd8c07a, metalness: 1, roughness: 0.38, envMapIntensity: 0.5 }),
   plug_red: phys({ color: 0xb81416, roughness: 0.5 }), plug_black: phys({ color: 0x1a1a1c, roughness: 0.5 }),
+  flatw_p: steel(0.4), flatw_n: steel(0.4), springw_p: steel(0.4), springw_n: steel(0.4),
+  spade_p: phys({ color: 0xd9a066, metalness: 1, roughness: 0.4, envMapIntensity: 0.5 }), spade_n: phys({ color: 0xd9a066, metalness: 1, roughness: 0.4, envMapIntensity: 0.5 }),
+  sbarrel_p: phys({ color: 0xc41c1c, roughness: 0.5 }), sbarrel_n: phys({ color: 0xc41c1c, roughness: 0.5 }),
   plug_pins: steel(0.3), lead_red: phys({ color: 0xa81012, roughness: 0.6 }), lead_black: phys({ color: 0x151517, roughness: 0.6 }),
 };
 const NO_SHADOW_CAST = new Set(['glass', 'beam', 'temp_fov', 'led', 'septum']);
@@ -545,7 +565,7 @@ function viewFrom(box, dir, margin = 1) {
 // front of the cap (OpenSCAD +Y, the openings) is three.js -Z after the -90° X rotation
 function computeViews() {
   ALL = new THREE.Box3().setFromObject(root);
-  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs', 'pjp_red', 'pjp_black']);
+  const capBox = boxOf(['cap', 'septum', 'screws', 'washers', 'hubs', 'pjp_red', 'pjp_black', 'sbarrel_p', 'sbarrel_n']);
   const opticsBox = boxOf(['beam', 'led', 'led_legs', 'pd', 'pd_board']);
   const baseBox = boxOf(['flea', 'thermal_pad', 'pcb', 'pcb_copper', 'pcb_parts']);
   VIEWS = {
@@ -871,6 +891,8 @@ function setupExplode() {
   move(root.children.find((c) => c.name === 'co2_fitting'), V3(0, 0, 62), 0.1);
   for (const n of ['anode', 'anode_ti', 'cathode']) move(meshes[n], V3(0, 0, 40), 0.25);
   for (const n of ['screws', 'washers']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 20, 0, 24), 0.35);
+  // thumb-screw builds: each side's washers, terminal tongue and barrel go out with its screw
+  for (const n of ['flatw_p', 'flatw_n', 'springw_p', 'springw_n', 'spade_p', 'spade_n', 'sbarrel_p', 'sbarrel_n']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 20, 0, 24), 0.35);
   // PJP 229-4 build: nuts out of the rear slots, sockets then plugs out along their axes
   perPiece('nuts', (c) => V3(0, -22, 24), 0.3);
   for (const n of ['pjp_red', 'pjp_black', 'pjp_studs']) perPiece(n, (c) => V3(Math.sign(c.x - ax) * 22, 0, 24), 0.35);

@@ -11,7 +11,23 @@ node build-viewer.mjs ./parts vial-cap.html     # optional 3rd arg: template pat
 
 STL files in `extra-parts/` (the Pioreactor XR optics boards, which are not in the OpenSCAD model) are embedded as well; the viewer places one at each photodiode position. The CO₂ line, luer fittings and gas filters are drawn by the viewer itself (`setupFittings` in the template).
 
-`OPENSCAD=/path/to/binary` overrides the binary (the macOS app path is tried automatically if `openscad` is not on PATH). `JOBS=n` sets parallelism. The build warns if the HTML exceeds 15 MB.
+`OPENSCAD=/path/to/binary` overrides the binary (the macOS app path is tried automatically if `openscad` is not on PATH). `JOBS=n` sets parallelism. `DEFINE='connector="banana"'` passes one `-D` setting to every export, and `COMPONENTS="..."` picks the parts.
+
+### Connector viewers
+
+`renders/connectors/` holds one viewer per connector, each with a Connector switch in its View menu that opens the next file (all four must sit side by side). `Vial Cap viewer supported-fork.html` is the default design. To rebuild, from `render/`:
+
+```sh
+common="cap septum cathode anode anode_ti needles hubs glass flea thermal_pad pcb pcb_copper pcb_parts led led_die led_legs pd pd_die pd_board beam nuts potting"
+thumb="screws flatw_p flatw_n springw_p springw_n spade_p spade_n sbarrel_p sbarrel_n"
+banana="pjp_red pjp_black pjp_studs plug_red plug_black plug_pins lead_red lead_black"
+V="supported-fork|Vial Cap viewer supported-fork.html;banana|Vial Cap viewer banana.html;fork|Vial Cap viewer fork.html;ring|Vial Cap viewer ring.html"
+for c in supported-fork banana fork ring; do
+  x=$thumb; [ $c = banana ] && x=$banana
+  DEFINE="connector=\"$c\"" COMPONENTS="$common $x" ./export-parts.sh /tmp/vp_$c
+  VIEWER_VARIANTS="$V" VIEWER_VARIANT=$c node build-viewer.mjs /tmp/vp_$c "renders/connectors/Vial Cap viewer $c.html"
+done
+``` The build warns if the HTML exceeds 15 MB.
 
 You can also open `../Vial Cap render.scad` directly in OpenSCAD and press F5 for a coloured preview.
 
