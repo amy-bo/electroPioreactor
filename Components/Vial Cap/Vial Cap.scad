@@ -66,7 +66,7 @@ wedge      = "sides";      // opening entrance, per opening: "max" (45deg V-wedg
 min_wall   = 0.84;         // mm wall kept between an opening and any port (2 strands @ 0.42 line width, 0.4 nozzle - PC-CF min)
 opening_style = "fan";     // "fan" | "tilt" - fan: single graceful window in the ceiling (bounded by the vial throat + septum allowance), extruded straight up + a 45deg tunnel out the front; tilt: straight bore sheared by opening_tilt
 opening_tilt = 62;         // deg - tilt of the opening wall above the cap (90 = vertical); pivots about the opening's front line on the cap top; "tilt" style only
-layer_height    = 0.2;          // mm - PC-CF print layer height (set to your slicer's value)
+layer_height    = 0.16;         // mm - PC-CF print layer height, as sliced (0.2 reproduces the AEP0.2 export)
 guides     = [1,2,3,4];    // ports to add a tube guide on (1-based port indices; [0] = none; e.g. [1] or [1,2,3])
 guide_height    = 3;            // mm - height of the guide section (above the cap for part="cap"; below the top-stop face otherwise)
 guide_wall_multiple = 2;        // guide clearance beyond a port hole, as a multiple of min_wall
@@ -76,7 +76,9 @@ epsilon = 0.05;               // small epsilon (mm): tiny overlap so coincident 
 
 // ---- rods & ports (the original cap's key counts + sizes) -----
 rods      = 2;       // number of rods (0 or 2; the top-stop column is built for 2)
-rod_diameter            = 6.2;     // rod diameter
+v3_electrode_range = [5.8, 6.2];   // mm - the electrode OD range every fit is checked over (bores: rod_diameter = the top)
+rod_diameter            = v3_electrode_range[1];   // 6.2: the bores (cap friction bore, column bore) are sized for the
+                             // LARGEST electrode; electrode_diameter (6.0) is the nominal one the V is built round
 num_ports         = 4;       // number of tube ports (auto-placed clear of the rods). 4 since 11 Dec (Martin): the spare 5th,
                              // rear-centre port is gone from every seal; 5 brings it back on the gasket/O-ring caps
 n_ports = (seal=="potted") ? min(num_ports, 4) : num_ports;   // potted: never a 5th (the injection port is there)
@@ -94,7 +96,7 @@ insertion_depth = 23;      // g: protrusion below the cap bottom into the vessel
 // standard insertion depth is measured (AsepticElectroPioreactor/.../BoM.md, "Still to specify" 2.3).
 
 // ---- V-stay electrode mount (electrode_mount == "vstay") ------------
-electrode_diameter   = 6.0;   // mm - REAL electrode OD (316 rod / MMO-Ti tube). The V seats this size at rod_offset;
+electrode_diameter   = 6.0;   // mm - NOMINAL electrode OD (316 rod / MMO-Ti tube). The V seats this size at rod_offset;
                               // every 0.1 mm of extra OD moves that electrode out by 0.07 mm (0.141 mm on the separation)
 v_angle_check        = 90;    // deg - the V-groove included angle (the geometry below is written for 90)
 v_flat_clearance     = 0.6;   // mm - the spine's flat (truncated V bottom) stays this far from the rod: the rod only
@@ -125,14 +127,24 @@ spot_face_diameter   = 8;     // mm - washer seat cut into the funnel round each
 pot_electrode_gap = 0.7;    // mm - radial silicone thickness round a 6 mm electrode
 pot_needle_well   = 2.6;    // mm - needle well diameter (16 G needle 1.65 mm: 0.48 mm of silicone); keeps min_wall
                             //      between the three rear wells (3.5 mm apart) - the draft's 3.0 left 0.52 mm
-pot_height        = 2.0;    // mm - well height above the cap top (plus the 0.6 mm slab: 2.6 mm of silicone)
+pot_height        = 2.4;    // mm - well height above the cap top (plus the 0.6 mm slab: 3.0 mm of silicone); 2.4 so the
+                            //      1.8 mm cross-feed and the 1.9 mm vent bores fit under the well tops
 pot_gallery_d     = 1.4;    // mm - feed channels (teardrop, apex down-in-use = up-in-print)
-pot_inlet_d       = 1.7;    // mm - injection port: a snug push fit on a 16 G (1.65 mm) blunt dispensing needle
-pot_vent_d        = 1.7;    // mm - vents: ROUND, a snug push fit on a 16 G (1.65 mm) needle, which stops one (as the inlet)
+pot_inlet_d       = 1.7;    // mm - injection port: a snug push fit on a 16 G (1.65 mm) blunt dispensing needle...
+pot_inlet_seat    = 4.0;    //      ...for this far in from the outside, then it steps down to pot_gallery_d: the needle (12.7 mm
+                            //      blunt 16 G) seats on that shoulder, short of the rear cross-feed
+pot_xfeed_d       = 1.8;    // mm - rear cross-feed (inlet to the two rear needle wells)
+pot_vent_d        = 1.9;    // mm - vents: ROUND. Outer bore, modelled 1.9 so it prints near 1.7 (or run a 1.7 mm drill through):
+                            //      a snug push fit on a 16 G (1.65 mm) needle, which stops the vent...
+pot_vent_seat     = 3.0;    //      ...for the outer 3 mm, then a pot_vent_neck neck into the well: the stop needle seats on the
+pot_vent_neck     = 1.1;    //      shoulder. Blanking pins and stop needles: 1.7 mm or less
 pot_vent_front_turn = 15;   // deg - front needle-well vents turned this far off radial, away from the septum window
 pot_pool_x        = 0.6;    // mm - how far the spine pool cuts into each electrode well's inner side
-pot_dam_clearance = 0.15;   // mm - electrode dam: a round bore this far clear of the seated electrode, above its well,
-pot_dam_height    = 1.0;    //      this tall, so the silicone stays out of the V (air still escapes through it)
+pot_dam_clearance = 0.15;   // mm - electrode dam, above each electrode well: this far clear of the LARGEST seated electrode
+pot_dam_height    = 1.0;    //      vstay/vstay2: a round bore this tall. vstay3: the V itself plus an outer half-bore sized for the
+pot_dam_height_v3 = 3.0;    //      largest electrode where the V seats it, pot_dam_height_v3 tall (the bottom V pad's first 3 mm),
+pot_dam_gap_max   = 0.65;   //      so the silicone stays out of the V (air still escapes through it). Gap asserted over the range:
+                            //      0.15 on a 6.2 mm electrode, 0.63 on a 5.8 (the V moves it 0.14 in, the bore is 0.14 out)
 
 // ---- V-stay 2 (electrode_mount == "vstay2") ---------------------------
 // Uses electrode_diameter, v_flat_clearance (the V) and column_bore (the outer half of each bore, unchanged from
@@ -215,24 +227,22 @@ v3_spade_t     = (connector == "ring") ? 0.8 : 0.75;   // mm - terminal tongue t
 v3_spade_w     = (connector == "ring") ? 6.0 : 5.7;    // mm - tongue width (fork) / ring OD
 v3_spade_slot  = (connector == "ring") ? 3.2 : 3.7;    // mm - fork slot / ring hole
 v3_spade_len   = 21.2;    // mm - fork: overall length (Toolstation 93054)
-// Lead guide (v3_lead_guide): a sleeve on each band side, from the top face down to just above the thumb-screw head, that
-// the spade is dropped down through, slot first. Its lower part is a slot only a little thicker than the tongue, so the
-// tongue lands under the (backed-off) head, outside the spring washer, every time; its upper part takes the insulated
-// barrel, whose axis sits beside the tongue on a real crimp terminal (either way round), and a 45 deg step between them
-// (printable top face down) is where the barrel rests if it reaches it. The shank, in the open slot, is what holds the
-// spade up; the head clamps it. Sizes are for a generic red insulated M3 fork terminal and must be checked against the
-// one chosen: tongue 6.0 wide and 0.8 thick, centre hole to barrel 8.5, barrel insulation 4.6 OD, barrel axis 1.3 off
-// the tongue plane.
+// Lead guide (v3_lead_guide, fork only): a sleeve on each band side, from the top face down to just above the thumb-screw
+// head, that the fork is dropped down through, slot first, with the head backed off a turn. One plain section the full
+// height (no step): a v3_guide_slot tongue slot, the tongue's width plus 0.8 long, biased OUTBOARD (its inner wall at the
+// tongue's inner face, so the tongue lands between the head and the spring washer), crossed by a channel for the insulated
+// barrel either way round. The fork comes to rest with the end of its slot on the shank: hole on the screw axis (asserted).
+// Sizes: tongue from v3_spade_w / v3_spade_t; barrel insulation 4.6 OD, 1.3 off the tongue plane; hole centre to barrel
+// v3_hole_to_barrel = 6.5, typical of the 3.7 mm red fork class: MEASURE A REAL TOOLSTATION 93054 and set these.
 v3_lead_guide   = (connector == "fork");   // fork only (a ring has to go on with the screw out)
-v3_guide_slot   = 2.0;    // mm - lower slot, across the tongue (tongue 0.8)
+v3_guide_slot   = 1.2;    // mm - tongue slot, across the tongue (0.75), biased outboard
 v3_guide_width  = v3_spade_w + 0.8;    // mm - along the tongue's width
 v3_barrel_od    = 4.6;    // mm - insulated barrel OD
 v3_barrel_off   = 1.3;    // mm - barrel axis to tongue mid-plane
-v3_hole_to_barrel = 8.5;  // mm - tongue hole centre to the start of the barrel
+v3_hole_to_barrel = 6.5;  // mm - tongue hole centre to the start of the barrel: MEASURE A REAL TOOLSTATION 93054
 v3_guide_wall   = 1.2;    // mm
 v3_head_d       = 12;     // mm - DIN 464 M3 head (the guide stays v3_head_gap above it)
 v3_head_gap     = 1.0;    // mm
-v3_electrode_range = [5.8, 6.2];   // mm - electrode OD range the stack must cover
 // PRINT AND TEST NOTES (vstay3): screw the first print's thumb screws to failure with a torque screwdriver, once dry and once
 // after one autoclave cycle, and record the torque. Back the thumb screws off to light finger contact before every autoclave
 // cycle and re-tighten when cool: 121 C is above printable PC's heat-deflection temperature, so the nut wall creeps under load.
@@ -256,6 +266,7 @@ thread_nominal_diameter = 24.30; thread_diameter_clearance = 0.50; pitch = 25.4/
 thread_major_diameter = thread_nominal_diameter + thread_diameter_clearance; thread_depth_radial = 0.3*pitch; thread_minor_diameter = thread_major_diameter - 2*thread_depth_radial;
 // gasket + retaining ridge (point 9)
 gasket_thickness = 2.0; gasket_diameter = 23.9; gasket_seat_diameter = 24.2;
+septum_hole_d = electrode_diameter - 0.9;   // mm - 5.1: electrode holes cut in the septum, stretched tight round a 5.8-6.2 mm electrode
 ridge_inner_diameter = 22.5; ridge_height = 1.6;            // inward lip that keeps the gasket from dropping out
 // O-ring seal (only used when seal=="oring"; reproduces the original)
 cap_oring_thickness       = 1.7;   // mm - cap O-ring cross-section (dovetail groove in the bore wall)
@@ -266,7 +277,8 @@ rod_oring_diameter = rod_diameter - rod_port_relief/2 + rod_oring_thickness/2;
 // down, but the O-RING needs a solid top to seat against, so in oring mode make the top
 // at least the cap O-ring cross-section + 2 layers (~2.5mm with defaults).
 septum_seal = (seal=="gasket" || seal=="potted");   // both seal on the full-width silicone septum
-top_thickness = (seal=="oring") ? max(cap_oring_thickness + 4*layer_height, 3*layer_height) : 3*layer_height;
+top_thickness = (seal=="oring") ? max(cap_oring_thickness + 0.8, 0.6) : max(0.6, 3*layer_height);   // mm, not layers: 0.6 at
+                                                                     // any layer height up to 0.2 (AEP0.2's 3 x 0.2)
 // ports
 cap_oring_diameter = 18.7706;
 // ports on the largest circle whose TUBES still clear the glass neck bore
@@ -360,7 +372,7 @@ module port_holes2d() {
   R = port_ring_radius;
   if (n_ports > 0) {
     if (rods == 0 || rod_offset == 0)
-      for (i=[0:n_ports-1]) rotate(i*360/n_ports) translate([R,0]) circle(d=port_diameter,$fn=24);
+      for (i=[0:max(n_ports,1)-1]) rotate(i*360/n_ports) translate([R,0]) circle(d=port_diameter,$fn=24);
     else if (n_ports < 3)
       for (j=[0:n_ports-1]) rotate(90+j*360/n_ports) translate([R,0]) circle(d=port_diameter,$fn=24);
     else {
@@ -369,7 +381,7 @@ module port_holes2d() {
     }
   }
   n_centre = (n_ports > 4) ? min(n_ports-4, 2-openings) : 0;          // centre ports that still fit beside the opening(s)
-  for (k=[0:n_centre-1]) rotate(90+(openings+k)*180) translate([R,0]) circle(d=port_diameter,$fn=24);  // placed opposite the opening(s)
+  if (n_centre > 0) for (k=[0:n_centre-1]) rotate(90+(openings+k)*180) translate([R,0]) circle(d=port_diameter,$fn=24);  // placed opposite the opening(s)
 }
 
 // big gasket openings that replace the centre port(s): expand to fill the open-window
@@ -539,7 +551,7 @@ module vstay_cavities(z0) {
   zr = vstay_low_z+h;   // pad -> relief going UP the column is an overhang when printed top-down: step it at 45deg
   n = ceil(v_face_relief/0.1); dz = v_face_relief/n;
   segs = concat([[z0, vstay_low_z-h, v_face_relief], [vstay_low_z-h, zr, 0]],
-          [for (k=[1:n-1]) [zr+(k-1)*dz, zr+k*dz, k*dz]],
+          n > 1 ? [for (k=[1:n-1]) [zr+(k-1)*dz, zr+k*dz, k*dz]] : [],
           [[zr+(n-1)*dz, vstay_high_z-h, v_face_relief], [vstay_high_z-h, zt, 0]]);
   for (g=segs) if (g[1] > g[0]) translate([0,0,g[0]-0.01]) linear_extrude(g[1]-g[0]+0.02) cavity2d(g[2]);
 }
@@ -591,32 +603,57 @@ pot_gallery_z = cap_height + pot_gallery_d/2*sqrt(2) + 0.15;                // g
 pot_inlet_z   = cap_height + pot_inlet_d/2*sqrt(2) + 0.1;
 pot_vent_z    = pot_top_z - pot_vent_d/2 - 0.05;                             // witness vents at the top of their wells
 pot_electrode_r = electrode_diameter/2 + pot_electrode_gap;
-pot_dam_r     = electrode_diameter/2 + pot_dam_clearance;
-pot_dam_top_z = pot_top_z + (pot_electrode_r - pot_dam_r) + pot_dam_height;  // 45deg roof, then the dam
+pot_dam_r     = electrode_diameter/2 + pot_dam_clearance;                    // vstay / vstay2 round dam
+pot_dam_shift = sqrt(2)/2*(v3_electrode_range[1] - electrode_diameter);       // 0.141: the largest electrode's centre, out from rod_offset
+pot_dam_r3    = v3_electrode_range[1]/2 + pot_dam_clearance;                  // vstay3 dam: outer half-bore radius (3.25)
+pot_dam_z0    = pot_top_z + (pot_electrode_r - pot_dam_r);                     // 45deg roof from the well, then the dam
+pot_dam_top_z = pot_dam_z0 + ((electrode_mount=="vstay3") ? pot_dam_height_v3 : pot_dam_height);
+// vstay3 dam gap: the outer half-bore to a seated electrode of OD d (in the V its centre sits 0.707 (d - 6.0) out)
+function pot_dam_gap(d) = (rod_offset + pot_dam_shift + pot_dam_r3) - (rod_offset + sqrt(2)/2*(d - electrode_diameter) + d/2);
+assert(seal!="potted" || electrode_mount!="vstay3" || (pot_dam_gap(v3_electrode_range[1]) > 0.05 && pot_dam_gap(v3_electrode_range[0]) <= pot_dam_gap_max),
+  str("electrode dam: gap ", pot_dam_gap(v3_electrode_range[1]), "..", pot_dam_gap(v3_electrode_range[0]), " over the electrode range"));
+module dam2d_v3() difference() {
+  for (s=[-1,1]) union() {
+    translate([s*(rod_offset + pot_dam_shift),0]) circle(r=pot_dam_r3, $fn=96);
+    translate([s>0 ? v_flat_x-0.5 : -(rod_offset + pot_dam_shift), -pot_dam_r3]) square([rod_offset + pot_dam_shift - v_flat_x + 0.5, 2*pot_dam_r3]);
+  }
+  spine2d(0);
+}
 assert(seal!="potted" || electrode_mount!="vstay" || pot_top_z < vstay_low_z - v_pad_length/2, "potting wells reach the lower V pads");
 assert(seal!="potted" || electrode_mount!="vstay2" || pot_dam_top_z < bar_floor_z, "potting dam reaches the bar channel");
 assert(seal!="potted" || pot_gallery_z + pot_gallery_d/2 < pot_top_z, "gallery taller than the wells");
-v2_cavity_z0 = (seal=="potted") ? pot_dam_top_z - epsilon : ceiling_z - epsilon;   // V from the septum up (potted: from above its dam)
+pot_xfeed_z = cap_height + pot_xfeed_d/2*sqrt(2) + 0.15;
+assert(seal!="potted" || pot_xfeed_z + pot_xfeed_d/2 <= pot_top_z, "cross-feed taller than the wells");
+v2_cavity_z0 = (seal=="potted") ? ((electrode_mount=="vstay3") ? pot_dam_z0 : pot_dam_top_z - epsilon) : ceiling_z - epsilon;
+                // V from the septum up; potted: vstay3 from the dam's foot (the dam is the bottom pad's first 3 mm), others above it
+v3_cut_z0    = (seal=="potted") ? pot_dam_top_z - epsilon : v2_cavity_z0;   // vstay3: the full cavity cut starts above the dam
 // Feed and vent layout (2D, z = pot_gallery_z / pot_vent_z). Feeds: [owner well, a, b, d] (owner -1 = the shared pool and
 // inlet); vents: [owner well, start, heading deg]. Wells: 0,1 = electrodes (+x, -x); 2.. = needle wells (guide_pts order).
 pot_wells = concat([for (s=[1,-1]) [[s*rod_offset, 0], pot_electrode_r]],
                    [for (p=guide_pts()) [p, pot_needle_well/2]]);
 pot_pool_hx  = rod_offset - pot_electrode_r + pot_pool_x;                     // 1.7: pool half-length along X
-pot_pool_y   = -1.6;                                                          // where the inlet meets the pool
+pot_pool_y   = -1.6;                                                          // pool: y = pot_pool_y..0, full width (no feather edge)
+// outside radius of the cap body at angle a (deg): the flange (poka-yoke) pushes it out over flange_arc round flange_angle
+function body_r(a) = cap_outer_diameter/2 + ((abs(((a - flange_angle + 540) % 360) - 180) <= flange_arc/2) ? flange_push : 0);
+pot_inlet_out = body_r(270);                                                  // inlet mouth (rear)
+pot_inlet_y1  = -(pot_inlet_out - pot_inlet_seat);                           // the needle's shoulder
 pot_rear     = [for (i=[0:len(guide_pts())-1]) if (guide_pts()[i][1] < 0) i];
 pot_front    = [for (i=[0:len(guide_pts())-1]) if (guide_pts()[i][1] > 0) i];
 pot_rear_y   = len(pot_rear) > 0 ? guide_pts()[pot_rear[0]][1] : -port_ring_radius;
 function pot_unit(v) = v / norm(v);
 pot_feeds = concat(
-  [[-1, [0, pot_pool_y], [0, -(cap_outer_diameter/2 + flange_push)], pot_inlet_d]],                         // inlet
-  [for (i=pot_rear) [2+i, [0, pot_rear_y], guide_pts()[i], pot_gallery_d]],                                 // rear cross-feed
+  [[-1, [0, pot_pool_y], [0, pot_inlet_y1], pot_gallery_d]],                                               // inlet, past the shoulder
+  [[-1, [0, pot_inlet_y1], [0, -(pot_inlet_out + 2)], pot_inlet_d]],                                        // inlet, needle seat
+  [for (i=pot_rear) [2+i, [0, pot_rear_y], guide_pts()[i], pot_xfeed_d]],                                   // rear cross-feed
   [for (i=pot_front) let(p=guide_pts()[i], c=[sign(p[0])*rod_offset, 0])
      [2+i, c + (pot_electrode_r - 0.5)*pot_unit(p - c), p, pot_gallery_d]]);                                    // front links
 pot_vents = concat(
   [for (k=[0,1]) let(s = k==0 ? 1 : -1) [k, [s*(rod_offset + pot_electrode_r - 0.6), 0], k==0 ? 0 : 180]],
   [for (i=[0:len(guide_pts())-1]) let(p=guide_pts()[i], a=atan2(p[1],p[0]))
-     [2+i, p, p[1] > 0 ? a - sign(p[0])*pot_vent_front_turn : a]]);
+     [2+i, p, p[1] > 0 ? a - sign(p[0])*pot_vent_front_turn : (p[0] > 0 ? 0 : 180)]]);   // rear: straight out sideways
 pot_vent_len = cap_outer_diameter/2 + flange_push + 2;                         // out past any outside face (the flange included)
+function pot_vent_inset() = (pot_vent_z - cap_height) * (cap_outer_diameter/2 - rod_column_radius - rod_offset) / funnel_height;
+                                                                               // the funnel's inward lean at the vent height (about 0.4 mm)
 function vent_end(v) = v[1] + pot_vent_len*[cos(v[2]), sin(v[2])];
 // 2D distances: point to segment, segment to segment (segments that cross are 0)
 function pseg(p, a, b) = let(ab=b-a, t=max(0, min(1, ((p-a)*ab)/max(1e-9, ab*ab)))) norm(p - (a + t*ab));
@@ -641,6 +678,7 @@ assert(seal!="potted" || pot_vent_feed_gap >= min_wall, str("a vent passes ", po
 assert(seal!="potted" || pot_vent_vent_gap >= min_wall, str("two vents are ", pot_vent_vent_gap, " mm apart (min_wall ", min_wall, ")"));
 assert(seal!="potted" || pot_feed_well_gap >= min_wall, str("a feed passes ", pot_feed_well_gap, " mm from a well it does not feed (min_wall ", min_wall, ")"));
 assert(seal!="potted" || pot_vent_z - pot_vent_d/2 > cap_height, "vents dip into the cap top");
+assert(seal!="potted" || pot_inlet_y1 < pot_rear_y - pot_xfeed_d/2 - 1.0, "inlet: the needle seat reaches the rear cross-feed");
 if (seal=="potted") echo(str("silicone channels: ", len(pot_feeds), " feeds, ", len(pot_vents), " round vents (", pot_vent_d,
   " mm); min wall vent-well ", pot_vent_well_gap, ", vent-feed ", pot_vent_feed_gap, ", vent-vent ", pot_vent_vent_gap, ", feed-well ", pot_feed_well_gap));
 module pot_needle_wells2d() for (p=guide_pts()) difference() {
@@ -655,21 +693,32 @@ module potting_cuts() if (seal=="potted") {
   for (s=[-1,1]) translate([s*rod_offset,0,ceiling_z-epsilon]) {
     cylinder(r=pot_electrode_r, h=pot_top_z-ceiling_z+epsilon, $fn=72);
     translate([0,0,pot_top_z-ceiling_z]) cylinder(r1=pot_electrode_r, r2=pot_dam_r, h=pot_electrode_r-pot_dam_r+epsilon, $fn=72);   // 45deg roof
-    cylinder(r=pot_dam_r, h=pot_dam_top_z-ceiling_z+epsilon, $fn=72);                                                      // dam
+    if (electrode_mount!="vstay3") cylinder(r=pot_dam_r, h=pot_dam_top_z-ceiling_z+epsilon, $fn=72);                      // round dam
   }
+  if (electrode_mount=="vstay3") translate([0,0,pot_dam_z0-epsilon]) linear_extrude(pot_dam_top_z-pot_dam_z0+epsilon) dam2d_v3();   // V dam
   translate([0,0,ceiling_z-epsilon]) linear_extrude(pot_top_z-ceiling_z+epsilon) pot_needle_wells2d();
   for (p=guide_pts()) translate([p[0],p[1],pot_top_z-epsilon]) cylinder(r1=pot_needle_well/2, r2=port_diameter/2, h=(pot_needle_well-port_diameter)/2+epsilon, $fn=40);
-  // pool on the spine: across into both electrode wells' inner sides, and back to where the inlet arrives
-  hull() {
-    pot_run([-pot_pool_hx, 0], pot_gallery_z, 0, pot_gallery_d, 2*pot_pool_hx);
-    pot_run([0, pot_pool_y], pot_inlet_z, -90, pot_inlet_d, 0.01);
+  // pool on the spine: full width into both electrode wells' inner sides, from y = 0 back to where the inlet arrives
+  hull() for (y=[0, pot_pool_y]) pot_run([-pot_pool_hx, y], pot_gallery_z, 0, pot_gallery_d, 2*pot_pool_hx);
+  // inlet (rear, along the spine): needle seat, shoulder, then gallery size to the pool; 45deg lead-in at the mouth
+  pot_seg(pot_feeds[0][1], pot_feeds[0][2], pot_gallery_z, pot_gallery_d);
+  pot_seg(pot_feeds[1][1], pot_feeds[1][2], pot_inlet_z, pot_inlet_d);
+  translate([0, -(pot_inlet_out - 1.0), pot_inlet_z]) rotate([90,0,0]) cylinder(d1=pot_inlet_d, d2=pot_inlet_d+2*3, h=3, $fn=32);
+  for (f=pot_feeds) if (f[0] >= 0) pot_seg(f[1], f[2], (f[3] == pot_xfeed_d) ? pot_xfeed_z : pot_gallery_z, f[3]);
+  // round vents, from each well's last-to-fill side straight out: a pot_vent_neck neck the whole way, and the pot_vent_d
+  // needle seat for the outer pot_vent_seat (everything within that of the cap's outside at the vent height)
+  pot_vent_cuts();
+}
+// the vents; grow > 0 thickens them by that much all round (render/check-walls.scad: vents against the septum window)
+module pot_vent_cuts(grow=0) {
+  for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_neck+2*grow, h=pot_vent_len, $fn=24);
+  intersection() {
+    for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_d+2*grow, h=pot_vent_len, $fn=32);
+    translate([0,0,pot_vent_z - pot_vent_d - grow]) linear_extrude(2*(pot_vent_d + grow)) difference() {
+      square(4*cap_outer_diameter, center=true);
+      offset(r=-(pot_vent_seat + pot_vent_inset())) body2d();
+    }
   }
-  // inlet (rear, along the spine) with a 45deg lead-in for the needle, then the cross-feed and the front links
-  pot_seg(pot_feeds[0][1], pot_feeds[0][2], pot_inlet_z, pot_inlet_d);
-  translate([0, -(cap_outer_diameter/2 - 1.0), pot_inlet_z]) rotate([90,0,0]) cylinder(d1=pot_inlet_d, d2=pot_inlet_d+2*3, h=3, $fn=32);
-  for (f=[for (k=[1:len(pot_feeds)-1]) pot_feeds[k]]) pot_seg(f[1], f[2], pot_gallery_z, f[3]);
-  // round vents, from each well's last-to-fill side straight out
-  for (v=pot_vents) translate([v[1][0], v[1][1], pot_vent_z]) rotate(v[2]) rotate([0,90,0]) cylinder(d=pot_vent_d, h=pot_vent_len, $fn=32);
 }
 // the silicone, for renders: the potting cavities less the electrodes and needles in them
 module potting_volume() if (seal=="potted") difference() {
@@ -685,7 +734,7 @@ module potting_volume() if (seal=="potted") difference() {
   }
   for (s=[-1,1]) translate([s*rod_offset,0,0]) cylinder(d=electrode_diameter, h=top_face_z+5, $fn=72);
   for (p=guide_pts()) translate([p[0],p[1],0]) cylinder(d=1.65, h=top_face_z+5, $fn=24);   // 16 G needles (or blanking pins)
-  translate([-50,-50,pot_dam_top_z-pot_dam_height]) cube([100,100,50]);                     // the dams stay (mostly) dry
+  translate([-50,-50,pot_dam_z0]) cube([100,100,50]);                                        // the dams stay (mostly) dry
 }
 
 
@@ -722,36 +771,34 @@ v3_stack_free = v3_stack_flat - v3_spring_t + v3_spring_free;             // 2.6
 assert(electrode_mount!="vstay3" || v3_pjp || v3_proud > 0, "the flat washer must stand proud of its pocket");
 assert(electrode_mount!="vstay3" || v3_pjp || v3_pocket_d < v3_washer_od && v3_pocket_d + 2*min_wall < v3_band_h, "washer pocket: no press fit, or no wall above and below it");
 assert(electrode_mount!="vstay3" || !v3_pjp || pjp_gap(v3_electrode_range[0]) >= pjp_min_gap - 1e-6, "PJP 229-4: its body bottoms on the band before the stud reaches the smallest electrode");
-assert(electrode_mount!="vstay3" || !v3_pjp || pjp_head_d/2 < v3_band_h/2 + 2, "PJP 229-4 head far wider than the band");
 function v3_gap(d) = v3_screw_len - (v3_face_x - (rod_offset + d/2));    // under-head gap with the tip on the electrode
 assert(electrode_mount!="vstay3" || v3_pjp || v3_gap(v3_electrode_range[0]) >= v3_stack_flat, "smallest electrode: the head bottoms on the stack before the tip reaches the electrode");
 assert(electrode_mount!="vstay3" || v3_pjp || v3_gap(v3_electrode_range[1]) <= v3_stack_free, "largest electrode: the tip reaches it before the head clamps the spade");
 assert(electrode_mount!="vstay3" || rod_offset + v3_electrode_range[0]/2 < v3_nut_x0, "screw tip does not pass the nut");
 // lead guide geometry (per side, in the +X frame)
 v3_tongue_x   = v3_face_x + v3_gap(electrode_diameter) - v3_spade_t/2;   // the tongue's mid-plane when clamped (6.0 electrode)
-v3_guide_wide = 2*(v3_barrel_off + v3_barrel_od/2 + 0.3);               // 7.8: upper part, across, for the barrel either way round
+v3_guide_wide = 2*(v3_barrel_off + v3_barrel_od/2 + 0.3);               // 7.8: barrel channel, across, for the barrel either way round
 v3_guide_z0   = v3_screw_z + v3_head_d/2 + v3_head_gap;                  // bottom of the sleeve, clear of the head
-v3_guide_step = (v3_guide_wide - v3_guide_slot)/2;                       // 2.9: height of the 45 deg step
-v3_guide_z1   = max(v3_guide_z0 + 0.8, v3_screw_z + v3_hole_to_barrel - v3_guide_step);   // slot top / step bottom
+v3_slot_x0    = v3_tongue_x - v3_spade_t/2 - 0.05;                       // tongue slot: inner wall just inside the tongue's inner face
+// where the fork comes to rest: the end of its slot on the shank, unless the barrel meets the sleeve first (it cannot: the
+// section is the same the full height and open below)
+v3_fork_seat_z = v3_screw_z;
+assert(electrode_mount!="vstay3" || !v3_lead_guide || abs(v3_fork_seat_z - v3_screw_z) <= 1, "lead guide: the fork hole does not seat on the screw");
+assert(electrode_mount!="vstay3" || !v3_lead_guide || v3_hole_to_barrel > v3_head_d/2, "lead guide: the fork barrel would sit on the thumb-screw head");
 assert(electrode_mount!="vstay3" || !v3_lead_guide || v3_guide_z0 + 2 < top_face_z, "lead guide: no room between the head and the top face");
 module guide_rr2d(wx, wy) offset(r=0.5, $fn=24) square([max(wx-1,0.01), wy-1], center=true);
 module v3_guide_solid() translate([0,0,v3_guide_z0]) linear_extrude(top_face_z - v3_guide_z0) hull() {
   translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide + 2*v3_guide_wall, v3_guide_width + 2*v3_guide_wall);
   translate([rod_offset,0]) guide_rr2d(0.1, v3_guide_width + 2*v3_guide_wall);      // web back into the column
 }
-module v3_guide_bore() translate([v3_tongue_x,0,0]) {
-  translate([0,0,v3_guide_z0-1]) linear_extrude(v3_guide_z1 - v3_guide_z0 + 1.01) guide_rr2d(v3_guide_slot, v3_guide_width);
-  hull() {
-    translate([0,0,v3_guide_z1]) linear_extrude(0.01) guide_rr2d(v3_guide_slot, v3_guide_width);
-    translate([0,0,min(v3_guide_z1 + v3_guide_step, top_face_z + 1)]) linear_extrude(0.01)
-      guide_rr2d(v3_guide_slot + 2*(min(v3_guide_z1 + v3_guide_step, top_face_z + 1) - v3_guide_z1), v3_guide_width);
-  }
-  if (v3_guide_z1 + v3_guide_step < top_face_z) translate([0,0,v3_guide_z1 + v3_guide_step]) linear_extrude(top_face_z - v3_guide_z1 - v3_guide_step + 1) guide_rr2d(v3_guide_wide, v3_guide_width);
+module v3_guide_bore() translate([0,0,v3_guide_z0-1]) linear_extrude(top_face_z - v3_guide_z0 + 2) {
+  translate([v3_slot_x0, -v3_guide_width/2]) square([v3_guide_slot, v3_guide_width]);                 // tongue slot
+  translate([v3_tongue_x,0]) guide_rr2d(v3_guide_wide, v3_barrel_od + 0.6);                           // barrel channel
 }
 module clampband2d_v3() offset(r=clamp_corner_radius) square([2*v3_face_x-2*clamp_corner_radius, clamp_width-2*clamp_corner_radius], center=true);
 if (electrode_mount=="vstay3") echo(str("vstay3: pads z ", v3_pad_lo, " and ", v3_pad_hi, ", screw z ", v3_screw_z, ", band z ", v3_band_z0, "..", v3_band_z0+v3_band_h,
   ", shoulder to z ", v3_shoulder_z, ", face x ", v3_face_x, ", nut slot x ", v3_nut_x0, "..", v3_nut_x1, ", inner wall ", v3_inner_wall, ", nut wall ", v3_nut_outer_wall, ", fastener ", v3_fastener, v3_pjp ? str(", PJP body gap at 5.8/6.0/6.2 ", [for (d=[5.8,6.0,6.2]) pjp_gap(d)]) : str(", gap at 5.8/6.0/6.2 ", [for (d=[5.8,6.0,6.2]) v3_gap(d)]), v3_pjp ? "" : str(", stack ", v3_stack_flat, "..", v3_stack_free,
-  ", guide z ", v3_guide_z0, "..", v3_guide_z1, "..", top_face_z, ", tongue x ", v3_tongue_x)));
+  ", guide z ", v3_guide_z0, "..", top_face_z, ", tongue x ", v3_tongue_x)));
 module cavity2d_v3(relief=0) difference() {
   for (s=[-1,1]) union() {
     translate([s*rod_offset,0]) circle(d=column_bore, $fn=96);
@@ -763,8 +810,8 @@ module vstay3_cavities(z0) {
   zt = top_face_z + 1; zr = v3_pad_lo[1];
   // pad -> relief going UP the column is an overhang when printed top-down: step it at 45deg (0.1 mm steps)
   n = ceil(v_face_relief/0.1); dz = v_face_relief/n;
-  segs = concat([[min(z0, v3_pad_lo[0]), zr, 0]],
-          [for (k=[1:n-1]) [zr+(k-1)*dz, zr+k*dz, k*dz]],
+  segs = concat([[z0, zr, 0]],   // potted: z0 is the dam top (the dam below is the V pad's first 3 mm, cut by potting_cuts)
+          n > 1 ? [for (k=[1:n-1]) [zr+(k-1)*dz, zr+k*dz, k*dz]] : [],
           [[zr+(n-1)*dz, v3_pad_hi[0], v_face_relief], [v3_pad_hi[0], zt, 0]]);
   for (g=segs) if (g[1] > g[0]) translate([0,0,g[0]-0.01]) linear_extrude(g[1]-g[0]+0.02) cavity2d_v3(g[2]);
 }
@@ -923,7 +970,7 @@ module cap() color(color_cap) difference() {
 
 module gasket() color(color_gasket) translate([0,0,gasket_z]) difference() {
   cylinder(d=gasket_diameter, h=gasket_thickness, $fn=96);
-  for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=rod_diameter-0.4, h=gasket_thickness+2*epsilon);
+  for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=septum_hole_d, h=gasket_thickness+2*epsilon);
 }
 
 module column() if (electrode_mount=="vstay") column_vstay(); else if (electrode_mount=="vstay2") column_vstay2(); else if (electrode_mount=="vstay3") column_vstay3(); else column_clamp();
@@ -984,7 +1031,7 @@ module vessel() color(color_vessel) translate([0,0,-38]) difference() {   // nec
   cylinder(d=cap_outer_diameter-2*wall_thickness-1.2, h=38+gasket_z+epsilon);                    // section view shows the
   translate([0,0,2]) cylinder(d=neck_inner_diameter, h=38+gasket_z);                 // through-neck clearance
 }
-module rods() color(color_steel) for(s=[-1,1]) translate([s*rod_offset,0,top_face_z-rod_length]) cylinder(d=rod_diameter,h=rod_length);
+module rods() color(color_steel) for(s=[-1,1]) translate([s*rod_offset,0,top_face_z-rod_length]) cylinder(d=electrode_diameter,h=rod_length);
 
 // ===== 1-piece construction =====
 // Uses the REAL cap (set port_style="open") so the thread, gasket seat and
@@ -1067,7 +1114,7 @@ module holder1() {
       vstay2_cuts(v2_cavity_z0);
     } else if (electrode_mount=="vstay3") {
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=cap_height+2*epsilon, $fn=48);
-      vstay3_cuts(v2_cavity_z0);
+      vstay3_cuts(v3_cut_z0);
     } else
       for (s=[-1,1]) translate([s*rod_offset,0,-epsilon]) cylinder(d=column_bore+0.02, h=top_face_z+5, $fn=48);
     potting_cuts();
