@@ -30,8 +30,10 @@ part       = "all";        // "all" | "cap" | "column" | "gasket"
 port_style = "ports";      // "ports" | "open"
 connector  = "banana";     // how each electrode's lead is connected (vstay3), all turned by hand:
                            //   "banana" (CURRENT, 11 Dec): Electro-PJP 229-4 2 mm socket; its M3 stud is the thumb screw, the lead plugs in
-                           //   "fork"   : DIN 464 M3 thumb screw clamping an insulated fork terminal, sized for the Toolstation 93054
-                           //              (PLFK1537R, red, 1.5 x 3.7 mm), dropped in from the top through the lead guide
+                           //   "supported-fork": DIN 464 M3 thumb screw clamping an insulated fork terminal, sized for the
+                           //              Toolstation 93054 (PLFK1537R, red, 1.5 x 3.7 mm), dropped in from the top through the lead
+                           //              guide (a sleeve each side that steers it onto the screw)
+                           //   "fork"   : the same thumb screw and fork terminal, without the lead guide (slipped on by hand)
                            //   "ring"   : AEP0.2 as originally built: DIN 464 thumb screw through an M3 ring terminal (no lead guide)
 silicone_channels = true;  // true: silicone potting channels (injection port, feeds, wells, round vents); false: septum gasket only
 show_bought_parts = true;  // true: draw the parts that are not printed (septum, PJP / thumb screws + terminals, square nuts,
@@ -81,7 +83,7 @@ guide_wall_multiple = 2;        // guide clearance beyond a port hole, as a mult
 // below as above, and every non-functional inside corner on the outside rounded
 outer_fillet    = 1.5;          // mm - fillet radius on the outside's inside corners (0 = sharp, as before)
 outer_fillet_dz = 0.25;         // mm - the fillets are built in layers this tall (the ball is sampled every 2 layers)
-outer_fillet_source = "prebuilt";   // "prebuilt" (import V-stay/fillets/<connector>.stl if it matches) | "build" | "none"
+outer_fillet_source = "none";       // "prebuilt" (import V-stay/fillets/<connector>.stl if it matches) | "build" | "none"
 
 $fn = 72;
 epsilon = 0.05;               // small epsilon (mm): tiny overlap so coincident faces leave no zero-thickness slivers in CSG booleans
@@ -172,7 +174,8 @@ wire_slot_width = 1.8;   // mm - vstay2 only: a wire slot from the top face down
 
 // ---- V-stay 3: five contacts (electrode_mount == "vstay3") -------------
 // Uses electrode_diameter, v_flat_clearance, v_pad_length (8) and v_face_relief (0.3) from V-stay, the square nut from V-stay 2.
-v3_fastener = (connector == "banana") ? "pjp229" : "thumbscrew";   // set by connector: "pjp229" (banana) | "thumbscrew" (fork, ring)
+v3_fastener = (connector == "banana") ? "pjp229" : "thumbscrew";   // set by connector: "pjp229" (banana) | "thumbscrew" (the others)
+assert(connector=="banana" || connector=="supported-fork" || connector=="fork" || connector=="ring", str("unknown connector ", connector));
 v3_pjp = (v3_fastener == "pjp229");
 // The square nut sits where it always has (9.925..11.925: 1.8 mm inner wall, as AEP0.2), so the wall outside it, which the
 // clamp load bears on, is v3_nut_outer_wall = band face - 11.925 (derived below): 3.8 mm with the thumb screw, 3.075 with
@@ -221,7 +224,7 @@ v3_pocket_depth = 0.3;    // mm - pocket depth: the washer stands 0.2 mm proud s
 v3_face_out    = (2 - v3_n_flat)*v3_flat_t + v3_pocket_depth;   // 0.8: how far the band face moved out from AEP0.2's
 v3_spring_t    = 0.8;     // mm - M3 spring washer (DIN 127 B M3: 0.8 section)
 v3_spring_free = 1.6;     // mm - its free height (about 2 x the section)
-// Terminal under the thumb-screw head (connector = "fork" or "ring"). Why not a fork under the PJP 229-4: its slot (3.7) goes
+// Terminal under the thumb-screw head (connector = "supported-fork", "fork" or "ring"). Why not a fork under the PJP 229-4: its slot (3.7) goes
 // over the M3 stud, but with the stud end on the electrode the base of the PJP body stands pjp_gap() = 1.0-1.2 mm off the
 // band face, more than the tongue is thick, so nothing would clamp the fork; under the thumb screw the spring washer does.
 // Fork: Toolstation 93054 (PLFK1537R), red, 1.5 x 3.7 mm: 3.7 mm slot (an M3.5 / #6 stud size, so 0.35 mm slack each side
@@ -241,7 +244,7 @@ v3_spade_len   = 21.2;    // mm - fork: overall length (Toolstation 93054)
 // barrel either way round. The fork comes to rest with the end of its slot on the shank: hole on the screw axis (asserted).
 // Sizes: tongue from v3_spade_w / v3_spade_t; barrel insulation 4.6 OD, 1.3 off the tongue plane; hole centre to barrel
 // v3_hole_to_barrel = 6.5, typical of the 3.7 mm red fork class: MEASURE A REAL TOOLSTATION 93054 and set these.
-v3_lead_guide   = (connector == "fork");   // fork only (a ring has to go on with the screw out)
+v3_lead_guide   = (connector == "supported-fork");   // supported-fork only (a ring has to go on with the screw out)
 v3_guide_slot   = 1.2;    // mm - tongue slot, across the tongue (0.75), biased outboard
 v3_guide_width  = v3_spade_w + 0.8;    // mm - along the tongue's width
 v3_barrel_od    = 4.6;    // mm - insulated barrel OD
@@ -1049,31 +1052,42 @@ module of_slice(z) {
 }
 module of_dilate(z) union() for (k=[-of_k:of_k]) offset(r=of_r(k), $fn=24) of_slice(z + k*of_step);
 module of_close(z) intersection_for(k=[-of_k:of_k]) offset(r=-of_r(k), $fn=24) of_dilate(z + k*of_step);
+of_overlap = 0.5;   // mm - each fillet layer is a ring reaching this far into the body, so the imported fillets overlap it
+                    // (no faces shared with it: a clean mesh that CGAL accepts too)
 // built only where outer_solid_v3 has inside corners: round the band's lower taper (where it meets the funnel) and from
 // the band's top to the top face (shoulder into the neck, lead guides, bosses)
 of_zones = [[v3_under_z - outer_fillet, v3_band_z0], [v3_band_z0 + v3_band_h, top_face_z]];
 module outer_fillets_v3() for (zz=of_zones) let(n=ceil((zz[1]-zz[0])/outer_fillet_dz)) for (i=[0:n-1])
   let(z=zz[0] + i*outer_fillet_dz, z1=min(z + outer_fillet_dz, zz[1]))
-  translate([0,0,z]) linear_extrude(z1 - z) intersection() { of_close(z); of_close(z1); }
+  translate([0,0,z]) linear_extrude(z1 - z) intersection() {
+    difference() {                                                                    // a ring: overlaps the body by of_overlap
+      intersection() { of_close(z); of_close(z1); }
+      offset(r=-of_overlap, $fn=24) intersection() { of_slice(z); of_slice(z1); }
+    }
+    offset(r=of_overlap + 0.3, $fn=24) difference() {                                 // ...kept only round the fillets themselves
+      intersection() { of_close(z); of_close(z1); }
+      offset(delta=0.02) intersection() { of_slice(z); of_slice(z1); }
+    }
+  }
 // what the prebuilt fillets were built from: every number that shapes them (render/build-fillets.sh records it)
 // (numbers only, rounded to 0.001 mm, so every OpenSCAD version prints the same key)
 function of_rnd(v) = is_list(v) ? [for (e=v) of_rnd(e)] : is_bool(v) ? (v ? 1 : 0) : round(v*1000)/1000;
 function of_key() = str(of_rnd([cap_outer_diameter, cap_height, flange_angle, flange_arc, flange_push, tab_fillet_radius,
   rod_offset, rod_column_radius, join_z, top_face_z, clamp_width, clamp_corner_radius, v3_face_x, v3_band_z0, v3_band_h,
   v3_shoulder_z, v3_under_z, v3_lead_guide, v3_lead_guide ? [v3_guide_z0, v3_tongue_x, v3_guide_wide, v3_guide_width, v3_guide_wall] : 0,
-  selected_guides, guide_pts(), guide_height, boss_r, outer_fillet, outer_fillet_dz, openings, opening_style=="fan", port_style=="ports",
+  selected_guides, guide_pts(), guide_height, boss_r, outer_fillet, outer_fillet_dz, of_overlap, openings, opening_style=="fan", port_style=="ports",
   [wedge=="max", wedge=="front", wedge=="sides"]]));
 include <V-stay/fillets/fillet-keys.scad>
-of_file  = str("V-stay/fillets/", connector, ".stl");
+of_file  = str("V-stay/fillets/", connector, ".off");   // OFF, not STL: STL's single precision breaks CGAL (F6 on 2021.01)
 function of_match() = [for (k=fillet_keys) if (k[0]==connector) k[1]][0] == of_key();   // a function: of_key() uses join_z (below)
-// the fillets in the holder (only the material they add)
+// the fillets in the holder (rings that overlap the body by of_overlap)
 module outer_fillets() if (electrode_mount=="vstay3" && outer_fillet > 0) {
   if (outer_fillet_source=="prebuilt") {
     if (of_match()) import(of_file, convexity=6);
     else echo(str("WARNING: outside fillets left out: ", of_file, " was built for other parameters; run render/build-fillets.sh"));
   } else if (outer_fillet_source=="build") outer_fillets_added();
 }
-module outer_fillets_added() difference() { outer_fillets_kept(); outer_solid_v3(); }
+module outer_fillets_added() outer_fillets_kept();
 // fillets only where they keep no function from working: nothing outboard of the band faces (sockets, screw heads, the
 // fork's path down the lead guide), nothing in the septum window and its tunnel
 module outer_fillets_kept() difference() {
@@ -1262,7 +1276,7 @@ module bought_parts() {
       color(m==0 ? color_bought_black : color_bought_red) translate([v3_face_x + g - v3_spade_t,0,0]) rotate([0,90,0]) {
         linear_extrude(v3_spade_t) difference() {                                                                   // tongue
           union() { circle(d=v3_spade_w, $fn=32); translate([-12,-v3_spade_w/2]) square([12, v3_spade_w]); }
-          if (connector=="fork") hull() { circle(d=v3_spade_slot, $fn=24); translate([10,0]) circle(d=v3_spade_slot, $fn=24); }
+          if (connector!="ring") hull() { circle(d=v3_spade_slot, $fn=24); translate([10,0]) circle(d=v3_spade_slot, $fn=24); }
           else circle(d=v3_spade_slot, $fn=24);
         }
         translate([-12,0,v3_spade_t/2]) rotate([0,-90,0]) cylinder(d=4.6, h=9, $fn=24);                              // insulated barrel, wire up
