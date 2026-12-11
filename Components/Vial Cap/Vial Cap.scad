@@ -13,6 +13,13 @@
 // (= upward-in-print -> no bridge, no supports).
 //
 // Requires BOSL2.
+//
+// OUTSIDE FILLETS (V-stay 3): the 1.5 mm fillets on the outside's inside corners (outer_fillet) are too heavy to build
+// each time the file opens, so they are built once per connector by render/build-fillets.sh into
+// V-stay/fillets/<connector>.stl and imported (one node): F5 preview and F6 render both show them. If a parameter that
+// shapes them has changed since they were built, the file says so in the console (WARNING ... rebuild) and leaves them
+// out until render/build-fillets.sh is run again. outer_fillet_source = "build" builds them here instead (slow: for
+// build-fillets.sh only); "none" leaves them out.
 // =====================================================================
 include <BOSL2/std.scad>
 include <BOSL2/threading.scad>
@@ -73,7 +80,8 @@ guide_wall_multiple = 2;        // guide clearance beyond a port hole, as a mult
 // V-stay 3 outside, for cleaning and sterilising (11 Dec): every port boss a dome, the band tapering back into the body
 // below as above, and every non-functional inside corner on the outside rounded
 outer_fillet    = 1.5;          // mm - fillet radius on the outside's inside corners (0 = sharp, as before)
-outer_fillet_dz = layer_height; // mm - the fillets are built in layers this tall (one print layer)
+outer_fillet_dz = 0.25;         // mm - the fillets are built in layers this tall (the ball is sampled every 2 layers)
+outer_fillet_source = "prebuilt";   // "prebuilt" (import V-stay/fillets/<connector>.stl if it matches) | "build" | "none"
 
 $fn = 72;
 epsilon = 0.05;               // small epsilon (mm): tiny overlap so coincident faces leave no zero-thickness slivers in CSG booleans
@@ -1012,8 +1020,9 @@ module outer_solid_v3() {
 // from its slices outer_fillet_dz apart: dilate each slice by the ball's section at every neighbouring height, then
 // erode the same way. Each layer is the smaller of the closings at its bottom and top, so a layer never stands proud of
 // the exact surfaces it is unioned with. Convex edges and flat faces are unchanged; only inside corners fill.
-of_k = ceil(outer_fillet/outer_fillet_dz);
-function of_r(k) = sqrt(max(0, pow(outer_fillet,2) - pow(k*outer_fillet_dz,2)));
+of_step = 2*outer_fillet_dz;                       // ball sampled this far apart: on the layer grid, so every slice,
+of_k = ceil(outer_fillet/of_step);                 // dilation and closing is reused by the layers around it (cached)
+function of_r(k) = sqrt(max(0, pow(outer_fillet,2) - pow(k*of_step,2)));
 // the slice of outer_solid_v3 at height z, in 2D (a slice of the hull of two parallel convex outlines A (t=0) and B (t=1)
 // is (1-t)A + tB, a Minkowski sum)
 module of_blend(t) if (t <= 0.001) children(0); else if (t >= 0.999) children(1);
@@ -1038,14 +1047,33 @@ module of_slice(z) {
     for (g=selected_guides) let(p=guide_pts()[g-1]) translate(p)
       circle(r=max(0.01, boss_rad(h)), $fn=48);
 }
-module of_dilate(z) union() for (k=[-of_k:of_k]) offset(r=of_r(k), $fn=24) of_slice(z + k*outer_fillet_dz);
-module of_close(z) intersection_for(k=[-of_k:of_k]) offset(r=-of_r(k), $fn=24) of_dilate(z + k*outer_fillet_dz);
+module of_dilate(z) union() for (k=[-of_k:of_k]) offset(r=of_r(k), $fn=24) of_slice(z + k*of_step);
+module of_close(z) intersection_for(k=[-of_k:of_k]) offset(r=-of_r(k), $fn=24) of_dilate(z + k*of_step);
 // built only where outer_solid_v3 has inside corners: round the band's lower taper (where it meets the funnel) and from
 // the band's top to the top face (shoulder into the neck, lead guides, bosses)
 of_zones = [[v3_under_z - outer_fillet, v3_band_z0], [v3_band_z0 + v3_band_h, top_face_z]];
 module outer_fillets_v3() for (zz=of_zones) let(n=ceil((zz[1]-zz[0])/outer_fillet_dz)) for (i=[0:n-1])
   let(z=zz[0] + i*outer_fillet_dz, z1=min(z + outer_fillet_dz, zz[1]))
   translate([0,0,z]) linear_extrude(z1 - z) intersection() { of_close(z); of_close(z1); }
+// what the prebuilt fillets were built from: every number that shapes them (render/build-fillets.sh records it)
+// (numbers only, rounded to 0.001 mm, so every OpenSCAD version prints the same key)
+function of_rnd(v) = is_list(v) ? [for (e=v) of_rnd(e)] : is_bool(v) ? (v ? 1 : 0) : round(v*1000)/1000;
+function of_key() = str(of_rnd([cap_outer_diameter, cap_height, flange_angle, flange_arc, flange_push, tab_fillet_radius,
+  rod_offset, rod_column_radius, join_z, top_face_z, clamp_width, clamp_corner_radius, v3_face_x, v3_band_z0, v3_band_h,
+  v3_shoulder_z, v3_under_z, v3_lead_guide, v3_lead_guide ? [v3_guide_z0, v3_tongue_x, v3_guide_wide, v3_guide_width, v3_guide_wall] : 0,
+  selected_guides, guide_pts(), guide_height, boss_r, outer_fillet, outer_fillet_dz, openings, opening_style=="fan", port_style=="ports",
+  [wedge=="max", wedge=="front", wedge=="sides"]]));
+include <V-stay/fillets/fillet-keys.scad>
+of_file  = str("V-stay/fillets/", connector, ".stl");
+function of_match() = [for (k=fillet_keys) if (k[0]==connector) k[1]][0] == of_key();   // a function: of_key() uses join_z (below)
+// the fillets in the holder (only the material they add)
+module outer_fillets() if (electrode_mount=="vstay3" && outer_fillet > 0) {
+  if (outer_fillet_source=="prebuilt") {
+    if (of_match()) import(of_file, convexity=6);
+    else echo(str("WARNING: outside fillets left out: ", of_file, " was built for other parameters; run render/build-fillets.sh"));
+  } else if (outer_fillet_source=="build") outer_fillets_added();
+}
+module outer_fillets_added() difference() { outer_fillets_kept(); outer_solid_v3(); }
 // fillets only where they keep no function from working: nothing outboard of the band faces (sockets, screw heads, the
 // fork's path down the lead guide), nothing in the septum window and its tunnel
 module outer_fillets_kept() difference() {
@@ -1165,7 +1193,7 @@ module holder1() {
       }
       column();                                       // re-added whole: untouched by the wedge/openings
       color(color_column) guides_topstop();                 // added after the wedge cuts so the front ones survive
-      if (electrode_mount=="vstay3" && outer_fillet > 0) color(color_column) outer_fillets_kept();
+      color(color_column) outer_fillets();
     }
     // (3) tube channels: full circles cut through EVERYTHING they cross (funnel, column
     // wall, clamp band, guides) so the bore stays round all the way down
