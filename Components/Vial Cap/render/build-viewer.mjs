@@ -48,6 +48,11 @@ if (fs.existsSync(extraDir)) for (const f of fs.readdirSync(extraDir).filter((f)
   parts[f.slice(0, -4)] = zlib.gzipSync(fs.readFileSync(path.join(extraDir, f)), { level: 9 }).toString("base64");
 }
 meta.parts = Object.keys(parts);
+// optional connector switch: VIEWER_VARIANTS="label|file.html;label|file.html" (files side by side), VIEWER_VARIANT=this one's label
+if (process.env.VIEWER_VARIANTS) {
+  meta.variants = process.env.VIEWER_VARIANTS.split(";").filter(Boolean).map((e) => { const [label, file] = e.split("|"); return { label, file }; });
+  meta.variant = process.env.VIEWER_VARIANT || "";
+}
 const names = Object.keys(parts);
 // Function replacers: avoid "$&"-style special patterns in replacement strings.
 const html = tpl.replace(PARTS, () => JSON.stringify(parts)).replace(META, () => JSON.stringify(meta));

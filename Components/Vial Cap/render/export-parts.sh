@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Export every Vial Cap component to a binary STL (one per material group).
 # Usage: ./export-parts.sh [outdir]      (default ./parts)
-# Env:   OPENSCAD=/path/to/openscad  to override the binary; JOBS=n for parallelism.
+# Env:   OPENSCAD=/path/to/openscad  to override the binary; JOBS=n for parallelism;
+#        DEFINE='connector="banana"' to pass one -D setting to every export (e.g. one viewer variant).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scad="$here/../Vial Cap render.scad"
 out="${1:-./parts}"
-components="cap septum cathode anode needles hubs screws washers glass flea thermal_pad pcb pcb_copper pcb_parts led led_die led_legs pd pd_die pd_board beam"
+components="${COMPONENTS:-cap septum cathode anode needles hubs screws washers glass flea thermal_pad pcb pcb_copper pcb_parts led led_die led_legs pd pd_die pd_board beam}"   # COMPONENTS="..." overrides (e.g. the PJP 229-4 set: see README)
 
 mac_app="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
 if [ -n "${OPENSCAD:-}" ]; then
@@ -33,13 +34,15 @@ jobs="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
 
 export bin scad out
 export EXTRA="${extra[*]:-}"
+export DEFINE="${DEFINE:-}"
 
 export_one() {
   c="$1"
   f="$out/$c.stl"
   rm -f "$f"
   # shellcheck disable=SC2086
-  if ! "$bin" $EXTRA -o "$f" --export-format=binstl -D "component=\"$c\"" "$scad" >"$out/$c.log" 2>&1; then
+  defs=(-D "component=\"$c\""); [ -n "$DEFINE" ] && defs+=(-D "$DEFINE")
+  if ! "$bin" $EXTRA -o "$f" --export-format=binstl "${defs[@]}" "$scad" >"$out/$c.log" 2>&1; then
     echo "FAILED: $c (see $out/$c.log)" >&2
     exit 1
   fi

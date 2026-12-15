@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vial cap V-stay 2 – 3D model</title>
+<style>
+:root { --text:#1d2128; --muted:#5b6472; --faint:#8a93a0; --panel:rgba(255,255,255,0.86); --border:rgba(30,40,55,0.13); --accent:#d2452c; --focus:#2b6cd4;
+  --sans: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif; }
+html,body { height:100%; margin:0; }
+body { background:#f2f3f5; color:var(--text); font-family:var(--sans); overflow:hidden; -webkit-font-smoothing:antialiased; }
+#stage { position:fixed; inset:0; }
+#stage canvas { display:block; width:100%; height:100%; touch-action:none; outline:none; }
+.title { position:fixed; left:18px; top:14px; pointer-events:none; }
+.title h1 { margin:0; font-size:22px; font-weight:650; letter-spacing:0.005em; }
+.title p { margin:4px 0 0; font-size:12px; color:var(--muted); }
+#desc { position:fixed; left:18px; top:70px; max-width:min(380px, calc(100vw - 36px)); font-size:13.5px; line-height:1.45; color:#2e3440;
+  background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px 13px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+.bar { position:fixed; left:50%; bottom:max(12px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px);
+  display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:center; padding:9px 12px; border-radius:14px;
+  background:var(--panel); border:1px solid var(--border); box-shadow:0 8px 28px rgba(20,30,45,0.12); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-sizing:border-box; }
+.group { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+.label { font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--faint); margin-right:2px; }
+.sep { width:1px; align-self:stretch; background:var(--border); }
+button { font:inherit; font-size:13px; color:var(--text); background:transparent; border:1px solid var(--border); border-radius:8px; padding:6px 10px; cursor:pointer; line-height:1.1; }
+button:hover { background:rgba(30,40,55,0.06); }
+button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+button[aria-pressed="true"] { background:#1d2128; color:#fff; border-color:#1d2128; }
+button.tog[aria-pressed="true"] { background:rgba(210,69,44,0.12); color:var(--text); border-color:rgba(210,69,44,0.55); }
+#cutrow { display:flex; gap:8px; align-items:center; }
+#cutrow[hidden] { display:none; }
+#cutpos { width:130px; accent-color:var(--accent); }
+#cutval { font-size:12px; color:var(--muted); min-width:52px; font-variant-numeric:tabular-nums; }
+#tip { position:fixed; left:0; top:0; z-index:5; pointer-events:none; max-width:310px; padding:8px 11px; border-radius:10px; background:#fff; border:1px solid var(--border);
+  box-shadow:0 8px 24px rgba(20,30,45,0.16); opacity:0; transition:opacity .12s; }
+#tip.show { opacity:1; }
+#tip b { display:block; font-size:13.5px; font-weight:600; }
+#tip span { display:block; margin-top:3px; font-size:12px; color:var(--muted); line-height:1.4; }
+#labels .tag { position:fixed; left:0; top:0; font-size:15px; font-weight:600; padding:4px 10px; background:var(--panel); border:1px solid var(--border); border-radius:8px; pointer-events:none; white-space:nowrap; }
+#status { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; transition:opacity .5s; pointer-events:none; }
+#status.gone { display:none; }
+#status .t { font-size:15px; text-align:center; } #status .s { font-size:12px; color:var(--muted); text-align:center; margin-top:6px; }
+#progress { margin:12px auto 0; width:180px; height:2px; background:var(--border); } #progress i { display:block; height:100%; width:0; background:var(--accent); }
+.still .bar, .still #desc, .still #tip { display:none !important; }
+@media (max-width: 720px) { #desc { display:none; } .title h1 { font-size:18px; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="title"><h1>electroPioreactor vial cap</h1><p>V-stay 2 electrode mount · proposed, not yet printed · drag to turn, scroll to zoom, hover for names</p></div>
+<div id="desc"></div>
+<div id="labels"></div>
+<div id="tip"></div>
+<div id="status"><div><div class="t">Loading the model…</div><div class="s">&nbsp;</div><div id="progress"><i></i></div></div></div>
+<div class="bar" role="toolbar">
+  <div class="group"><span class="label">Design</span>
+    <button data-design="old">AEP0.2</button><button data-design="v2">V-stay 2</button><button data-design="pot">V-stay 2 potted</button><button data-design="compare">Side by side</button></div>
+  <span class="sep"></span>
+  <div class="group"><span class="label">Cut</span>
+    <button data-cut="none">None</button><button data-cut="v" title="Vertical cut through both electrodes, viewed from the front">Electrodes</button><button data-cut="h" title="Horizontal cut through the screws, viewed from above: the V, bars, screws and nuts">Screws</button><button data-cut="x" title="Vertical cut through a nut: the slot opens to the rear">Nut slot</button>
+    <span id="cutrow"><input id="cutpos" type="range" aria-label="Cut position"><span id="cutval"></span></span></div>
+  <span class="sep"></span>
+  <div class="group"><span class="label">View</span>
+    <button data-view="front">Front</button><button data-view="iso">¾</button><button data-view="rear">Rear</button><button data-view="top">Top</button><button data-view="right">Side</button></div>
+  <span class="sep"></span>
+  <div class="group"><span class="label">Show</span>
+    <button class="tog" id="xray">See-through cap</button>
+    <button class="tog" data-show="electrodes">Electrodes</button><button class="tog" data-show="screws">Screws + nuts</button><button class="tog" id="bars" data-show="bars">Bars</button>
+    <button class="tog" data-show="needles">Needles</button><button class="tog" id="sil" data-show="silicone">Silicone</button><button class="tog" data-show="vial">Vial</button>
+    <button id="explode">Take apart</button></div>
+</div>
+<script>window.__PARTS__ = /*__PARTS__*/{}; window.__META__ = /*__META__*/{};</script>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
